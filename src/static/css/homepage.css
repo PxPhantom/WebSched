@@ -1,76 +1,57 @@
 html, body {
     background-color: rgb(203, 195, 252);
 }
+/*HomePage*/
 .home_page {
     display: flex;
-    flex-direction: row;
+    flex-direction: column;
+}
+/*Main Content*/
+.homepage_content_container {
+    display: flex;
+    align-items: center;
+    height: 38.9vw;
     width: 100vw;
-    height: 7vw;
+    background: url(../img/school.jpg);
 }
-/*HomePage*/
-.header_container {
+.greeting_card_container {
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
     align-items: center;
-    gap: 28vw;
-}
-.header_container p {
-    display: flex;
-    font-weight: 700;
-    margin: 0vw 0vw 0vw 1vw;
-}
-.img_logo {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    margin: 0vw 0vw 0vw 3vw;
-    width: 20vw;
-    height: 7vw;
-    background-color: rgba(153, 205, 50, 0.39);
-    user-select: none;
-}
-.logo {
-    display: flex;
-    width: 5vw;
-    height: 5vw;
-}
-.logo_text {
-    font-size: 1.5vw;
-}
-.nav_links_container {
-    display: flex;
     justify-content: center;
-    width: 41vw;
-    height: 7vw;
-    background-color: rgba(57, 57, 8, 0.498);
+    margin: 0vw 0vw 0vw 55vw;
+    height: 35vw;
+    width: 35vw;
+    background-color: rgba(238, 238, 238, 0.3);
+    outline: .26vw solid rgba(255, 255, 255, 0.85);
+    border-radius: 2vw;
 }
-ul {
+.greeting_card_container h1, .greeting_card_container span {
+    color: rgb(14, 67, 113);
+}
+.greeting_card_container h1 {
     all: unset;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    list-style: none;
+    margin: 0vw 0vw 2vw 0vw;
+    height: 10vw;
+    width: 30vw;
+    font-size: 4vw;
+    font-weight: 700;
+    color: rgb(14, 67, 113);
+    text-align: center;
 }
-ul li a {
-    text-decoration: none;
-    font-size: 1.5vw;
-    color: black;
+.greeting_card_container span {
+    height: 13vw;
+    font-size: 1.2vw;
+    width: 32vw;
+    text-align: justify;
 }
-.vertical_line {
-    all: unset;
-    margin: 0vw 1vw 0vw 1vw;
-    display: flex;
-    height: 3vw;
-    width: .1vw;
-    background-color: grey;
-    border: .1vw solid grey;
-}
-.guest_avatar_logo {
-    display: flex;
-    align-items: center;
-    margin: 0vw 0vw 0vw 7vw;
-    width: 5vw;
-    height: 5vw;
-    border-radius: 50vw;
-    outline: .26vw solid black;
+.create_sched_btn {
+    margin: 3vw 0vw 0vw 0vw;
+    width: 10vw;
+    height: 2vw;
+    font-size: 1vw;
+    background-color: cornflowerblue;
+    border: none;
+    border-radius: .5vw;
+    outline: .26vw solid rgba(18, 15, 33, 0.5);
 }
