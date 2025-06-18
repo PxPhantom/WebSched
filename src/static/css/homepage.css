@@ -1,0 +1,76 @@
+html, body {
+    background-color: rgb(203, 195, 252);
+}
+.home_page {
+    display: flex;
+    flex-direction: row;
+    width: 100vw;
+    height: 7vw;
+}
+/*HomePage*/
+.header_container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 28vw;
+}
+.header_container p {
+    display: flex;
+    font-weight: 700;
+    margin: 0vw 0vw 0vw 1vw;
+}
+.img_logo {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin: 0vw 0vw 0vw 3vw;
+    width: 20vw;
+    height: 7vw;
+    background-color: rgba(153, 205, 50, 0.39);
+    user-select: none;
+}
+.logo {
+    display: flex;
+    width: 5vw;
+    height: 5vw;
+}
+.logo_text {
+    font-size: 1.5vw;
+}
+.nav_links_container {
+    display: flex;
+    justify-content: center;
+    width: 41vw;
+    height: 7vw;
+    background-color: rgba(57, 57, 8, 0.498);
+}
+ul {
+    all: unset;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    list-style: none;
+}
+ul li a {
+    text-decoration: none;
+    font-size: 1.5vw;
+    color: black;
+}
+.vertical_line {
+    all: unset;
+    margin: 0vw 1vw 0vw 1vw;
+    display: flex;
+    height: 3vw;
+    width: .1vw;
+    background-color: grey;
+    border: .1vw solid grey;
+}
+.guest_avatar_logo {
+    display: flex;
+    align-items: center;
+    margin: 0vw 0vw 0vw 7vw;
+    width: 5vw;
+    height: 5vw;
+    border-radius: 50vw;
+    outline: .26vw solid black;
+}
