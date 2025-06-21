@@ -34,6 +34,7 @@
     justify-content: center;
     width: 35vw;
     height: 7vw;
+    background-color: royalblue; /*Debug - Remove after*/
 }
 ul {
     all: unset;
