@@ -1,3 +1,4 @@
+@import url(../css/font.css);
 .header_container {
     display: flex;
     justify-content: space-between;
@@ -8,6 +9,7 @@
     display: flex;
     font-weight: 700;
     margin: 0vw 0vw 0vw 1vw;
+    color: #FFFFFF;
 }
 .img_logo {
     display: flex;
@@ -16,23 +18,22 @@
     margin: 0vw 0vw 0vw 3vw;
     width: 20vw;
     height: 5vw;
-    background-color: rgba(153, 205, 50, 0.39);
     user-select: none;
 }
 .logo {
     display: flex;
-    width: 5vw;
-    height: 5vw;
+    width: 4.5vw;
+    height: 3.5vw;
 }
 .logo_text {
-    font-size: 1.5vw;
+    font-size: 2.5vw;
+    font-family: 'Poppins';
 }
 .nav_links_container {
     display: flex;
     justify-content: center;
-    width: 55vw;
-    height: 5vw;
-    background-color: rgba(117, 117, 94, 0.119);
+    width: 35vw;
+    height: 7vw;
 }
 ul {
     all: unset;
@@ -47,8 +48,10 @@ ul li {
 ul li a {
     text-decoration: none;
     font-size: 1.5vw;
-    color: black;
+    font-weight: 700;
+    color: #FFFFFF;
     transition: text-decoration .3s ease-in-out;
+    user-select: none;
 }
 ul li a:hover {
     text-decoration: underline;
@@ -63,13 +66,4 @@ ul li a:hover {
     border: .1vw solid grey;
     border: none;
     background-color: transparent;
-}
-.guest_avatar_logo {
-    display: flex;
-    align-items: center;
-    margin: 0vw 0vw 0vw 7vw;
-    width: 3vw;
-    height: 3vw;
-    border-radius: 50vw;
-    outline: .26vw solid black;
 }

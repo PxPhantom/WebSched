@@ -1,6 +1,6 @@
 import error from '../img/404.png';
-import guest_avtr from '../img/guest_avatar.png';
+import logo from '../img/web_logo.png';
 export {
     error,
-    guest_avtr
+    logo
 };
