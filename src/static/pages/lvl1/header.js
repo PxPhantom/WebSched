@@ -1,8 +1,22 @@
 import React from 'react';
 import * as img from '../../img/images.js';
 import '../../css/header.css';
+import { useNavigate, useLocation } from 'react-router-dom';
+
 
 function Header() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const handleNav = (path) => {
+    if (location.pathname === path) {
+      // Reload page if already on it
+      window.location.reload();
+    } else {
+      navigate(path);
+    }
+  };
+
     return (
         <div className='header_container'>
         <div className='img_logo'>
@@ -11,13 +25,13 @@ function Header() {
         </div>
         <div className='nav_links_container'>
           <ul>
-              <li><a href='#'>Home</a></li>
+              <li><button onClick={() => navigate("/")}>Home</button></li>
               <hr className='vertical_line'></hr>
-              <li><a href='#'>MySchedule</a></li>
+              <li><button onClick={() => navigate("/MySched")}>MySchedule</button></li>
               <hr className='vertical_line'></hr>
-              <li><a href='#'>Settings</a></li>
+              <li><button onClick={() => navigate("/Settings")}>Settings</button></li>
               <hr className='vertical_line'></hr>
-              <li><a href='#'>Profile</a></li>
+              <li><button onClick={() => navigate("/Profile")}>Profile</button></li>
           </ul>
         </div>
       </div>
