@@ -3,10 +3,14 @@ import logo from '../img/web_logo.png';
 import arrow from '../img/arrow.png';
 import plus from '../img/plus.png';
 import search from '../img/search.png';
+import save from '../img/save.png';
+import edit from '../img/edit.png';
 export {
     error,
     logo,
     arrow,
     plus,
-    search
+    search,
+    save,
+    edit
 };
