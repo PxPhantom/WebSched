@@ -3,7 +3,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    height: 5vw;
+    height: vw;
     gap: 40vw;
 }
 .header_container p {
@@ -29,6 +29,7 @@
 .logo_text {
     font-size: 2.5vw;
     font-family: 'Poppins';
+    height: 3.5vw;
 }
 .nav_links_container {
     display: flex;

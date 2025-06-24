@@ -16,3 +16,9 @@
   font-weight: 400;
   font-style: italic;
 }
+@font-face {
+  font-family: 'Incompleeta';
+  src: url('../font/incompleeta_regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+}
