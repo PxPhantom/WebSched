@@ -1,4 +1,3 @@
-// homepage.js
 import '../../css/homepage.css';
 import * as img from '../../img/images.js';
 import { useNavigate } from "react-router-dom";
@@ -7,9 +6,6 @@ import Header from './header.js';
 
 function HomePage() {
   const navigate = useNavigate();
-  function handleClick() {
-    alert("Redirect to MySchedule Page");
-  }
   return (
       <div className='home_page'>
         <Header />

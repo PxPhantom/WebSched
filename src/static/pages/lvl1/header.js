@@ -31,6 +31,8 @@ function Header() {
               <li><button onClick={() => navigate("/Settings")}>Settings</button></li>
               <hr className='vertical_line'></hr>
               <li><button onClick={() => navigate("/Profile")}>Profile</button></li>
+              <hr className='vertical_line'></hr>
+              <li><button onClick={() => navigate("/Login_Register")}>Login/Register</button></li> {/*temporary - delete*/}
           </ul>
         </div>
       </div>
