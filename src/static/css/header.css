@@ -3,6 +3,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    height: 5vw;
     gap: 40vw;
 }
 .header_container p {
@@ -33,7 +34,7 @@
     display: flex;
     justify-content: center;
     width: 35vw;
-    height: 7vw;
+    height: inherit;
     background-color: royalblue; /*Debug - Remove after*/
 }
 ul {

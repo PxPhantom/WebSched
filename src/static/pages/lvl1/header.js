@@ -10,7 +10,6 @@ function Header() {
 
   const handleNav = (path) => {
     if (location.pathname === path) {
-      // Reload page if already on it
       window.location.reload();
     } else {
       navigate(path);

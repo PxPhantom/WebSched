@@ -1,8 +1,7 @@
-// index.js
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
-import App from '../src/static/pages/lvl1/App';  // <== POINT TO APP.JS
+import Routing from './static/pages/lvl1/routing';
 import reportWebVitals from './reportWebVitals';
 import { BrowserRouter } from 'react-router-dom';
 
@@ -10,7 +9,7 @@ const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>
     <BrowserRouter>
-      <App />
+      <Routing />
     </BrowserRouter>
   </React.StrictMode>
 );

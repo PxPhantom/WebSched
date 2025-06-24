@@ -1,13 +1,11 @@
-// App.js
 import React from 'react';
 import { Routes, Route } from 'react-router-dom';
 import HomePage from './homepage';
 import MySched from './mysched';
-import Header from './header';
 import Settings from './settings';
 import Profile from './profile';
 
-function App() {
+function Routing() {
   return (
     <div>
         <Routes>
@@ -21,4 +19,4 @@ function App() {
   );
 }
 
-export default App;
+export default Routing;
