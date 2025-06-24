@@ -3,7 +3,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    height: vw;
+    height: 5vw;
     gap: 40vw;
 }
 .header_container p {
@@ -49,27 +49,54 @@ ul li {
     display: flex;
 }
 ul li button {
-    text-decoration: none;
+    position: relative;
+    padding: 1vw;
     font-size: 1.5vw;
     font-weight: 700;
-    color: #ffffff;
-    transition: text-decoration .3s ease-in-out;
+    text-decoration: none;
+    color: white;
+    background-color: transparent;
+    border: none;
+    cursor: pointer;
     user-select: none;
-    background-color: #ffffff00;
-    border-width: 0px;
-    
 }
-ul li button:hover {
-    text-decoration: underline;
-    color: #ffffff;
-    background-color: #000000;
-    border-radius: 10px;
-    padding: 15px;
+ul li button::before{
+    content: '';
+    position: absolute;
+    bottom: 0;
+    top: 0;
+    left: 50%;
+    height: 0.2vw;
+    width: 0%;
+    background-color: white;
+    transform: translateX(-50%) scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s ease;
+}
+ul li button::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    height: 0.2vw;
+    width: 0%;
+    background-color: white;
+    transform: translateX(-50%) scaleX(0);
+    transform-origin:right;
+    transition: transform 0.3s ease;
+}
+ul li button:hover::before {
+    width: 110%;
+    transform: translateX(-50%) scaleX(1);
+}
+ul li button:hover::after {
+    width: 110%;
+    transform: translateX(-50%) scaleX(1);
 }
 .vertical_line {
     all: unset;
-    margin: 0vw 1vw 0vw 1vw;
     display: flex;
+    margin: 0vw 1vw 0vw 1vw;
     height: 3vw;
     width: .1vw;
     background-color: grey;
