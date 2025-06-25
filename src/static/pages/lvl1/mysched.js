@@ -2,10 +2,10 @@ import { useState } from 'react';
 import '../../css/mysched.css';
 import Header from '../../pages/lvl1/header';
 import * as img from '../../img/images.js';
-// To Do Fix Save and Edit Button
-// Add Timezone Selector
+// To Do Fix Save and Edit Button √
+// Add Timezone Selector 
 // Improve UI
-// Draggable Blocks - time
+// Draggable Blocks - time √
 // More Qol
 
 function MySched() {
@@ -18,8 +18,12 @@ function MySched() {
     const filteredTables = tables.filter(table =>
         table.name.toLowerCase().includes(user_search_input.toLowerCase())
     );
+    const [blocks, setBlocks] = useState([]);
+    const [newBlockName, setNewBlockName] = useState('');
+    const [newBlockColor, setNewBlockColor] = useState('#00ccff');
+    const [placedBlocks, setPlacedBlocks] = useState({});
     function Button() {
-        const newIndex = tables.length + 1;
+        const newIndex = tables.length;
         const newTable = {
             name: `TitleMMMMMMMMMMMMMMMM ${newIndex}`,
             startHour: 9,
@@ -32,6 +36,7 @@ function MySched() {
         setTables([...tables, newTable]);
         setCurrentTable(newTable);
         setIsEditing(true);
+        setExpandedIndex(newIndex);
         setSearchTerm("");
     }
     function TableClick(index) {
@@ -59,7 +64,7 @@ function MySched() {
                     <div className='action_sched_header'>
                         <div className='search_create'>
                             <input className='search_input' text="text" placeholder='Search Schedules...' value={user_search_input} onChange={(e) => setSearchTerm(e.target.value)}></input>
-                            <button onClick={Button}><img src={img.plus} alt="plus_sign"></img>Create New Table</button>
+                            <button onClick={Button} disabled={isEditing} title={isEditing ? "Finish editing first" : ""}><img src={img.plus} alt="plus_sign"></img>Create New Table</button>
                         </div>
                         <div className='action_display' >
                             <span className='table_current time'>
@@ -74,7 +79,7 @@ function MySched() {
                             <div className='table_list_container'>
                                 {filteredTables.map((table, index) => (
                                     <div className="table_list_item" key={index} title={table.name}>
-                                    <button id={`table-${index}`} onClick={() => TableClick(index)}> {table.name} </button>
+                                    <button id={`table-${index}`} onClick={() => TableClick(index)} disabled={isEditing} title={isEditing ? "Finish editing first" : ""}> {table.name} </button>
                                     {isEditing && expandedIndex === index && (
                                         <div className="table_accordion_content">
                                             <label>Title:</label>
@@ -115,6 +120,48 @@ function MySched() {
                                                     <option value="PM">PM</option>
                                                 </select>
                                             </div>
+                                            <label>Block Name:</label>
+                                            <div className="create_block_section">
+                                                <div className='name_block_color_container'>
+                                                    <input
+                                                        type="text"
+                                                        className='block_name_input'
+                                                        value={newBlockName}
+                                                        onChange={(e) => setNewBlockName(e.target.value)}
+                                                    />
+                                                    <input
+                                                        type="color"
+                                                        className='block_color_picker'
+                                                        value={newBlockColor}
+                                                        onChange={(e) => setNewBlockColor(e.target.value)}
+                                                    />
+                                                </div>
+                                                    <button
+                                                        onClick={() => {
+                                                            if (!newBlockName.trim()) return;
+                                                            const blockId = `${tables.indexOf(currentTable)}-${currentTable.name}-draggable_block_${blocks.length}`;
+                                                            setBlocks([...blocks, { name: newBlockName, color: newBlockColor, id: blockId }]);
+                                                            setNewBlockName('');
+                                                        }}
+                                                    >
+                                                        Add Block
+                                                    </button>
+                                                <div className="block_preview_area">
+                                                    {blocks.map((block, i) => (
+                                                    <div
+                                                        key={i}
+                                                        className="draggable_block"
+                                                        draggable
+                                                        onDragStart={(e) => {
+                                                        e.dataTransfer.setData('block', JSON.stringify(block));
+                                                        }}
+                                                        style={{ backgroundColor: block.color }}
+                                                    >
+                                                        {block.name}
+                                                    </div>
+                                                    ))}
+                                                </div>
+                                            </div>
                                         </div>
                                     )}
                                     </div>
@@ -135,23 +182,105 @@ function MySched() {
                                     <tbody>
                                         {currentTable && (() => {
                                             const rows = [];
-                                            const startTotal = currentTable.startHour * 60 + currentTable.startMinute;
-                                            const endTotal = currentTable.endHour * 60 + currentTable.endMinute;
-                                            const interval = currentTable.interval;
-                                            for (let minutes = startTotal; minutes <= endTotal; minutes += interval) {
-                                            const hour = Math.floor(minutes / 60);
-                                            const minute = minutes % 60;
-                                            const displayHour = hour % 12 === 0 ? 12 : hour % 12;
-                                            const ampm = hour < 12 ? 'AM' : 'PM';
-                                            const label = `${displayHour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')} ${ampm}`;
-                                            rows.push(
-                                                <tr key={minutes}>
-                                                <td>{label}</td>
-                                                {daysToShow.map((_, dayIndex) => (
-                                                    <td key={dayIndex}></td>
-                                                ))}
-                                                </tr>
-                                            );
+                                            const totalMinutes =
+                                                (currentTable.endHour * 60 + currentTable.endMinute) -
+                                                (currentTable.startHour * 60 + currentTable.startMinute);
+                                            const intervalCount = totalMinutes / currentTable.interval;
+                                            const renderedCells = {};
+                                            for (let i = 0; i <= intervalCount; i++) {
+                                                const minutesFromStart = i * currentTable.interval;
+                                                const hour = currentTable.startHour + Math.floor(minutesFromStart / 60);
+                                                const minute = minutesFromStart % 60;
+                                                const label = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
+
+                                                rows.push(
+                                                    <tr key={i}>
+                                                        <td>{label}</td>
+                                                        {daysToShow.map((_, dayIndex) => {
+                                                            const cellKey = `${i}-${dayIndex}`;
+                                                            const currentBlock = placedBlocks[cellKey];
+
+                                                            if (renderedCells[cellKey]) return null;
+
+                                                            if (!currentBlock) {
+                                                                return (
+                                                                    <td
+                                                                        key={dayIndex}
+                                                                        onDragOver={(e) => e.preventDefault()}
+                                                                        onDrop={(e) => {
+                                                                            const block = JSON.parse(e.dataTransfer.getData('block'));
+                                                                            const blockId = `${tables.indexOf(currentTable)}-${currentTable.name}-draggable_block_${Date.now()}`;
+                                                                            block.id = block.id || blockId;
+
+                                                                            setPlacedBlocks((prev) => ({
+                                                                                ...prev,
+                                                                                [cellKey]: block,
+                                                                            }));
+                                                                        }}
+                                                                    />
+                                                                );
+                                                            }
+                                                            let rowSpan = 1;
+                                                            for (let j = i + 1; j <= intervalCount; j++) {
+                                                                const nextKey = `${j}-${dayIndex}`;
+                                                                if (
+                                                                    placedBlocks[nextKey] &&
+                                                                    placedBlocks[nextKey].id === currentBlock.id
+                                                                ) {
+                                                                    rowSpan++;
+                                                                    renderedCells[nextKey] = true;
+                                                                } else {
+                                                                    break;
+                                                                }
+                                                            }
+
+                                                            return (
+                                                                <td
+                                                                    key={dayIndex}
+                                                                    rowSpan={rowSpan}
+                                                                    onDragOver={(e) => e.preventDefault()}
+                                                                    onDrop={(e) => {
+                                                                        const block = JSON.parse(e.dataTransfer.getData('block'));
+                                                                        const blockId = `${tables.indexOf(currentTable)}-${currentTable.name}-draggable_block_${Date.now()}`;
+                                                                        block.id = block.id || blockId;
+
+                                                                        setPlacedBlocks((prev) => ({
+                                                                            ...prev,
+                                                                            [cellKey]: block,
+                                                                        }));
+                                                                    }}
+                                                                >
+                                                                    <div
+                                                                        className="draggable_block"
+                                                                        style={{ backgroundColor: currentBlock.color }}
+                                                                        draggable
+                                                                        onDragStart={(e) =>
+                                                                            e.dataTransfer.setData('block', JSON.stringify(currentBlock))
+                                                                        }
+                                                                        >
+                                                                        {currentBlock.name}
+                                                                        <button
+                                                                            onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            setPlacedBlocks(prev => {
+                                                                                const newBlocks = { ...prev };
+                                                                                Object.keys(newBlocks).forEach(key => {
+                                                                                if (newBlocks[key]?.id === currentBlock.id) {
+                                                                                    delete newBlocks[key];
+                                                                                }
+                                                                                });
+                                                                                return newBlocks;
+                                                                            });
+                                                                            }}
+                                                                        >
+                                                                            ×
+                                                                        </button>
+                                                                    </div>
+                                                                </td>
+                                                            );
+                                                        })}
+                                                    </tr>
+                                                );
                                             }
                                             return rows;
                                         })()}
