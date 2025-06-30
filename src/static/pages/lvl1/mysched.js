@@ -270,10 +270,23 @@ function MySched() {
                                                                 <td
                                                                     key={dayIndex}
                                                                     rowSpan={rowSpan}
+                                                                    onClick={(e) => {
+                                                                        const cell = e.currentTarget;
+                                                                        const rect = cell.getBoundingClientRect();
+                                                                        const yClick = e.clientY;
+                                                                        const offsetY = yClick - rect.top;
+                                                                        const perRowHeight = rect.height / rowSpan;
+
+                                                                        const rowOffset = Math.floor(offsetY / perRowHeight);
+                                                                        const actualRowIndex = i + rowOffset;
+
+                                                                        console.log(`Block ID: ${currentBlock.id}`);
+                                                                        console.log(`Clicked merged cell at actual row: ${actualRowIndex}, column: ${dayIndex}`);
+                                                                    }}
                                                                     onDragOver={(e) => e.preventDefault()}
                                                                     onDrop={(e) => {
                                                                         const rawData = e.dataTransfer.getData('block');
-                                                                            if (!rawData) return;
+                                                                        if (!rawData) return;
                                                                         const block = JSON.parse(rawData);
                                                                         const blockId = `${tables.indexOf(currentTable)}-${currentTable.name}-draggable_block_${Date.now()}`;
                                                                         block.id = block.id || blockId;
