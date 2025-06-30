@@ -1,7 +1,7 @@
 import React from 'react';
 import * as img from '../../img/images.js';
 import '../../css/header.css';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 
 function Header() {
