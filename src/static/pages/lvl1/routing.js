@@ -4,7 +4,7 @@ import HomePage from './homepage';
 import MySched from './mysched';
 import Settings from './settings';
 import Profile from './profile';
-import LoginRegister from './LoginRegister';
+import LoginRegister from './login_register';
 
 function Routing() {
   return (
