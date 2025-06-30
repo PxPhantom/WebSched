@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import '../../css/mysched.css';
 import Header from '../../pages/lvl1/header';
 import * as img from '../../img/images.js';
@@ -23,6 +23,9 @@ function MySched() {
     const [newBlockColor, setNewBlockColor] = useState('#00ccff');
     const [placedBlocks, setPlacedBlocks] = useState({});
     const [activeClickBlock, setActiveClickBlock] = useState(null);
+    const [highlightedCell, setHighlightedCell] = useState(null);
+    const [isAltHeld, setIsAltHeld] = useState(false);
+    const [hoveredCell, setHoveredCell] = useState(null);
 
     function Button() {
         const newIndex = tables.length;
@@ -52,6 +55,27 @@ function MySched() {
             return updated;
         });
     };
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            if (e.altKey) {
+            setIsAltHeld(true);
+            console.log("ALT key down");
+            }
+        };
+        const handleKeyUp = (e) => {
+            if (!e.altKey) {
+            setIsAltHeld(false);
+            setHoveredCell(null);
+            console.log("ALT key up");
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('keyup', handleKeyUp);
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+            window.removeEventListener('keyup', handleKeyUp);
+        };
+    }, []);
     return (
         <div className='mysched_page'>
             <Header />
@@ -270,27 +294,46 @@ function MySched() {
                                                                 <td
                                                                     key={dayIndex}
                                                                     rowSpan={rowSpan}
+                                                                    onMouseMove={(e) => {
+                                                                        if (!isAltHeld) return;
+                                                                        const rect = e.currentTarget.getBoundingClientRect();
+                                                                        const offsetY = e.clientY - rect.top;
+                                                                        const perRowHeight = rect.height / rowSpan;
+                                                                        const rowOffset = Math.floor(offsetY / perRowHeight);
+                                                                        const actualRowIndex = i + rowOffset;
+                                                                        setHoveredCell({ row: actualRowIndex, col: dayIndex });
+                                                                        console.log(`Hovering cell: row=${actualRowIndex}, col=${dayIndex}`);
+                                                                    }}
                                                                     onClick={(e) => {
+                                                                    const cell = e.currentTarget;
+                                                                    const rect = cell.getBoundingClientRect();
+                                                                    const offsetY = e.clientY - rect.top;
+                                                                    const perRowHeight = rect.height / rowSpan;
+                                                                    const rowOffset = Math.floor(offsetY / perRowHeight);
+                                                                    const actualRowIndex = i + rowOffset;
+
+                                                                    setHighlightedCell({ row: actualRowIndex, col: dayIndex });
+                                                                    if (e.altKey) {
+                                                                        const keyToRemove = `${actualRowIndex}-${dayIndex}`;
+                                                                        setPlacedBlocks((prev) => {
+                                                                        const updated = { ...prev };
+                                                                        delete updated[keyToRemove];
+                                                                        return updated;
+                                                                        });
+                                                                    }
+                                                                    }}
+                                                                    onContextMenu={(e) => {
+                                                                        e.preventDefault();
                                                                         const cell = e.currentTarget;
                                                                         const rect = cell.getBoundingClientRect();
-                                                                        const yClick = e.clientY;
-                                                                        const offsetY = yClick - rect.top;
+                                                                        const offsetY = e.clientY - rect.top;
                                                                         const perRowHeight = rect.height / rowSpan;
-
                                                                         const rowOffset = Math.floor(offsetY / perRowHeight);
                                                                         const actualRowIndex = i + rowOffset;
 
-                                                                        console.log(`Clicked merged cell at actual row: ${actualRowIndex}, column: ${dayIndex}`);
+                                                                        setHighlightedCell({ row: actualRowIndex, col: dayIndex });
 
-                                                                        if (e.altKey) {
-                                                                            const keyToRemove = `${actualRowIndex}-${dayIndex}`;
-                                                                            setPlacedBlocks((prev) => {
-                                                                                const updated = { ...prev };
-                                                                                delete updated[keyToRemove];
-                                                                                return updated;
-                                                                            });
-                                                                            console.log(`Unmerged cell at row: ${actualRowIndex}, col: ${dayIndex}`);
-                                                                        }
+                                                                        console.log(`Right-clicked cell: row=${actualRowIndex}, col=${dayIndex}`);
                                                                     }}
                                                                     onDragOver={(e) => e.preventDefault()}
                                                                     onDrop={(e) => {
@@ -315,6 +358,18 @@ function MySched() {
                                                                         }
                                                                         >
                                                                         {currentBlock.name}
+                                                                        {isAltHeld && hoveredCell &&
+                                                                            hoveredCell.row >= i &&
+                                                                            hoveredCell.row < i + rowSpan &&
+                                                                            hoveredCell.col === dayIndex && (
+                                                                                <div
+                                                                                className="row-highlight-overlay"
+                                                                                style={{
+                                                                                    top: `${((hoveredCell.row - i) / rowSpan) * 100}%`,
+                                                                                    height: `${100 / rowSpan}%`
+                                                                                }}
+                                                                            />
+                                                                        )}
                                                                         <button
                                                                             onClick={(e) => {
                                                                             e.stopPropagation();

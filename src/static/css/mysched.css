@@ -248,6 +248,25 @@
     height: 60%;
     background-color: #1e1e3a;
 }
+.draggable_block {
+  position: relative;
+  overflow: hidden;
+}
+
+.row-highlight-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background-color: rgba(255, 255, 0, 0.4);
+  pointer-events: none;
+  z-index: 2;
+  transition: top 0.2s ease, height 0.2s ease, background-color 0.2s ease;
+  border-top: .1vw solid #ffa500;
+  border-bottom: .1vw solid #ffa500;
+}
+.context-menu:hover {
+  background-color: #f0f0f0;
+}
     /*Table*/
 .table_container {
     display: flex;
