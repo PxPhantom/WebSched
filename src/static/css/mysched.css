@@ -249,8 +249,18 @@
     background-color: #1e1e3a;
 }
 .draggable_block {
-  position: relative;
-  overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+    height: 100%;
+    font-size: 1vw;
+    word-break: break-word;
+    white-space: normal;
+    text-align: center;
+    padding: .5vw;
 }
 
 .row-highlight-overlay {

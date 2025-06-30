@@ -40,11 +40,11 @@ function MySched() {
         const newIndex = tables.length;
         const newTable = {
             name: `TitleMMMMMMMMMMMMMMMM ${newIndex}`,
-            startHour: 9,
+            startHour: 7,
             startMinute: 30,
-            endHour: 23,
-            endMinute: 59,
-            interval: 60,
+            endHour: 18,
+            endMinute: 0,
+            interval: 30,
             timezone: 'UTC - 8'
         };
         setTables([...tables, newTable]);
@@ -243,10 +243,11 @@ function MySched() {
                                                 (currentTable.startHour * 60 + currentTable.startMinute);
                                             const intervalCount = totalMinutes / currentTable.interval;
                                             const renderedCells = {};
+                                            const startTotalMinutes = currentTable.startHour * 60 + currentTable.startMinute;
                                             for (let i = 0; i <= intervalCount; i++) {
-                                                const minutesFromStart = i * currentTable.interval;
-                                                const hour = currentTable.startHour + Math.floor(minutesFromStart / 60);
-                                                const minute = minutesFromStart % 60;
+                                                const totalMinutes = startTotalMinutes + i * currentTable.interval;
+                                                const hour = Math.floor(totalMinutes / 60);
+                                                const minute = totalMinutes % 60;
                                                 const label = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
 
                                                 rows.push(
