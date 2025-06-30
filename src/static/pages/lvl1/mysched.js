@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import '../../css/mysched.css';
 import Header from '../../pages/lvl1/header';
 import * as img from '../../img/images.js';
@@ -26,7 +26,16 @@ function MySched() {
     const [highlightedCell, setHighlightedCell] = useState(null);
     const [isAltHeld, setIsAltHeld] = useState(false);
     const [hoveredCell, setHoveredCell] = useState(null);
+    const animationFrameRef = useRef(null);
 
+    const updateHoveredCell = (row, col) => {
+        if (animationFrameRef.current) {
+            cancelAnimationFrame(animationFrameRef.current);
+        }
+        animationFrameRef.current = requestAnimationFrame(() => {
+            setHoveredCell({ row, col });
+        });
+    };
     function Button() {
         const newIndex = tables.length;
         const newTable = {
@@ -56,26 +65,33 @@ function MySched() {
         });
     };
     useEffect(() => {
-        const handleKeyDown = (e) => {
-            if (e.altKey) {
-            setIsAltHeld(true);
-            console.log("ALT key down");
+    const handleKeyDown = (e) => {
+        if (e.altKey && !isAltHeld) {
+            if (e.code === 'AltLeft' || e.code === 'AltRight') {
+                e.preventDefault();
             }
-        };
-        const handleKeyUp = (e) => {
-            if (!e.altKey) {
+            setIsAltHeld(true);
+        }
+    };
+
+    const handleKeyUp = (e) => {
+        if (!e.altKey && isAltHeld) {
             setIsAltHeld(false);
             setHoveredCell(null);
-            console.log("ALT key up");
-            }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        window.addEventListener('keyup', handleKeyUp);
-        return () => {
-            window.removeEventListener('keydown', handleKeyDown);
-            window.removeEventListener('keyup', handleKeyUp);
-        };
-    }, []);
+        }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+
+    return () => {
+        window.removeEventListener('keydown', handleKeyDown);
+        window.removeEventListener('keyup', handleKeyUp);
+        if (animationFrameRef.current) {
+            cancelAnimationFrame(animationFrameRef.current);
+        }
+    };
+}, [isAltHeld]);
     return (
         <div className='mysched_page'>
             <Header />
@@ -301,8 +317,8 @@ function MySched() {
                                                                         const perRowHeight = rect.height / rowSpan;
                                                                         const rowOffset = Math.floor(offsetY / perRowHeight);
                                                                         const actualRowIndex = i + rowOffset;
-                                                                        setHoveredCell({ row: actualRowIndex, col: dayIndex });
-                                                                        console.log(`Hovering cell: row=${actualRowIndex}, col=${dayIndex}`);
+                                                                        updateHoveredCell(actualRowIndex, dayIndex);
+                                                                        /*console.log(`Hovering cell: row=${actualRowIndex}, col=${dayIndex}`);*/
                                                                     }}
                                                                     onClick={(e) => {
                                                                     const cell = e.currentTarget;
