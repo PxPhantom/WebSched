@@ -280,8 +280,17 @@ function MySched() {
                                                                         const rowOffset = Math.floor(offsetY / perRowHeight);
                                                                         const actualRowIndex = i + rowOffset;
 
-                                                                        console.log(`Block ID: ${currentBlock.id}`);
                                                                         console.log(`Clicked merged cell at actual row: ${actualRowIndex}, column: ${dayIndex}`);
+
+                                                                        if (e.altKey) {
+                                                                            const keyToRemove = `${actualRowIndex}-${dayIndex}`;
+                                                                            setPlacedBlocks((prev) => {
+                                                                                const updated = { ...prev };
+                                                                                delete updated[keyToRemove];
+                                                                                return updated;
+                                                                            });
+                                                                            console.log(`Unmerged cell at row: ${actualRowIndex}, col: ${dayIndex}`);
+                                                                        }
                                                                     }}
                                                                     onDragOver={(e) => e.preventDefault()}
                                                                     onDrop={(e) => {
