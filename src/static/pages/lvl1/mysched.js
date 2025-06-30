@@ -22,6 +22,8 @@ function MySched() {
     const [newBlockName, setNewBlockName] = useState('');
     const [newBlockColor, setNewBlockColor] = useState('#00ccff');
     const [placedBlocks, setPlacedBlocks] = useState({});
+    const [activeClickBlock, setActiveClickBlock] = useState(null);
+
     function Button() {
         const newIndex = tables.length;
         const newTable = {
@@ -158,6 +160,20 @@ function MySched() {
                                                         style={{ backgroundColor: block.color }}
                                                     >
                                                         {block.name}
+                                                        <label className="draggable_multi-select">
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={activeClickBlock?.id === block.id}
+                                                                onChange={(e) => {
+                                                                if (e.target.checked) {
+                                                                    setActiveClickBlock(block);
+                                                                } else {
+                                                                    setActiveClickBlock(null);
+                                                                }
+                                                                }}
+                                                            />
+                                                            <span className="checkmark"></span> Click to Place
+                                                        </label>
                                                     </div>
                                                     ))}
                                                 </div>
@@ -205,18 +221,34 @@ function MySched() {
                                                             if (!currentBlock) {
                                                                 return (
                                                                     <td
-                                                                        key={dayIndex}
-                                                                        onDragOver={(e) => e.preventDefault()}
-                                                                        onDrop={(e) => {
-                                                                            const block = JSON.parse(e.dataTransfer.getData('block'));
-                                                                            const blockId = `${tables.indexOf(currentTable)}-${currentTable.name}-draggable_block_${Date.now()}`;
-                                                                            block.id = block.id || blockId;
+                                                                    key={dayIndex}
+                                                                    onDragOver={(e) => e.preventDefault()}
+                                                                    onDrop={(e) => {
+                                                                        const rawData = e.dataTransfer.getData('block');
+                                                                            if (!rawData) return;
+                                                                        const block = JSON.parse(rawData);
+                                                                        const blockId = `${tables.indexOf(currentTable)}-${currentTable.name}-draggable_block_${Date.now()}`;
+                                                                        block.id = block.id || blockId;
 
-                                                                            setPlacedBlocks((prev) => ({
-                                                                                ...prev,
-                                                                                [cellKey]: block,
-                                                                            }));
-                                                                        }}
+                                                                        setPlacedBlocks((prev) => ({
+                                                                        ...prev,
+                                                                        [cellKey]: block,
+                                                                        }));
+                                                                    }}
+                                                                    onClick={() => {
+                                                                    if (activeClickBlock) {
+                                                                        const blockToPlace = {
+                                                                            ...activeClickBlock,
+                                                                            id: activeClickBlock.id
+                                                                        };
+
+                                                                        setPlacedBlocks(prev => ({
+                                                                            ...prev,
+                                                                            [cellKey]: blockToPlace,
+                                                                        }));
+                                                                    }
+                                                                }}
+                                                                    style={{ cursor: activeClickBlock ? 'pointer' : 'default' }}
                                                                     />
                                                                 );
                                                             }
@@ -240,7 +272,9 @@ function MySched() {
                                                                     rowSpan={rowSpan}
                                                                     onDragOver={(e) => e.preventDefault()}
                                                                     onDrop={(e) => {
-                                                                        const block = JSON.parse(e.dataTransfer.getData('block'));
+                                                                        const rawData = e.dataTransfer.getData('block');
+                                                                            if (!rawData) return;
+                                                                        const block = JSON.parse(rawData);
                                                                         const blockId = `${tables.indexOf(currentTable)}-${currentTable.name}-draggable_block_${Date.now()}`;
                                                                         block.id = block.id || blockId;
 

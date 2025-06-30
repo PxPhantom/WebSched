@@ -14,7 +14,7 @@ function Routing() {
         <Route path="/mysched" element={<MySched />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/profile" element={<Profile />} />
-        <Route path="/login_register" element={<LoginRegister />} />
+        <Route path="/LoginRegister" element={<LoginRegister />} />
       </Routes>
     </div>
   );

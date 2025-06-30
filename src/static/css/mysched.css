@@ -224,6 +224,7 @@
     margin: 0vw 0vw 0vw 0vw;
 }
 .table_accordion_content > input {
+    width: 80%;
     padding: .2vw .5vw;
     font-size: 1vw;
     border: none;
