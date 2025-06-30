@@ -2,11 +2,6 @@ import { useState, useEffect, useRef } from 'react';
 import '../../css/mysched.css';
 import Header from '../../pages/lvl1/header';
 import * as img from '../../img/images.js';
-// To Do Fix Save and Edit Button √
-// Add Timezone Selector 
-// Improve UI
-// Draggable Blocks - time √
-// More Qol
 
 function MySched() {
     const [tables, setTables] = useState([]);
@@ -27,6 +22,12 @@ function MySched() {
     const [isAltHeld, setIsAltHeld] = useState(false);
     const [hoveredCell, setHoveredCell] = useState(null);
     const animationFrameRef = useRef(null);
+    
+    const isInvalidTimeRange = (table) => {
+        const start = table.startHour * 60 + table.startMinute;
+        const end = table.endHour * 60 + table.endMinute;
+        return end <= start;
+    };
 
     const updateHoveredCell = (row, col) => {
         if (animationFrameRef.current) {
@@ -45,7 +46,8 @@ function MySched() {
             endHour: 18,
             endMinute: 0,
             interval: 30,
-            timezone: 'UTC - 8'
+            timezone: 'UTC - 8',
+            is24Hour: false
         };
         setTables([...tables, newTable]);
         setCurrentTable(newTable);
@@ -65,33 +67,86 @@ function MySched() {
         });
     };
     useEffect(() => {
-    const handleKeyDown = (e) => {
-        if (e.altKey && !isAltHeld) {
-            if (e.code === 'AltLeft' || e.code === 'AltRight') {
-                e.preventDefault();
+        const handleKeyDown = (e) => {
+            if (e.altKey && !isAltHeld) {
+                if (e.code === 'AltLeft' || e.code === 'AltRight') {
+                    e.preventDefault();
+                }
+                setIsAltHeld(true);
             }
-            setIsAltHeld(true);
-        }
-    };
+        };
 
-    const handleKeyUp = (e) => {
-        if (!e.altKey && isAltHeld) {
-            setIsAltHeld(false);
-            setHoveredCell(null);
-        }
-    };
+        const handleKeyUp = (e) => {
+            if (!e.altKey && isAltHeld) {
+                setIsAltHeld(false);
+                setHoveredCell(null);
+            }
+        };
 
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
+        window.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('keyup', handleKeyUp);
 
-    return () => {
-        window.removeEventListener('keydown', handleKeyDown);
-        window.removeEventListener('keyup', handleKeyUp);
-        if (animationFrameRef.current) {
-            cancelAnimationFrame(animationFrameRef.current);
-        }
-    };
-}, [isAltHeld]);
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+            window.removeEventListener('keyup', handleKeyUp);
+            if (animationFrameRef.current) {
+                cancelAnimationFrame(animationFrameRef.current);
+            }
+        };
+    }, [isAltHeld]);
+    function TimePicker({ label, hour, minute, is24Hour, onHourChange, onMinuteChange, onPeriodChange }) {
+    return (
+        <>
+        <label>{label}</label>
+        <div className="time_selecter">
+            <select
+            className="time_select"
+            value={is24Hour ? hour : ((hour % 12) || 12)}
+            onChange={(e) => {
+                const newHour = parseInt(e.target.value, 10);
+                const adjusted = is24Hour
+                ? newHour
+                : hour >= 12
+                    ? (newHour % 12) + 12
+                    : newHour % 12;
+                onHourChange(adjusted);
+            }}
+            >
+            {Array.from({ length: is24Hour ? 24 : 12 }, (_, i) => (
+                <option key={i} value={is24Hour ? i : i + 1}>
+                {is24Hour ? i.toString().padStart(2, '0') : i + 1}
+                </option>
+            ))}
+            </select>
+            <select
+            className="time_select"
+            value={minute}
+            onChange={(e) => onMinuteChange(parseInt(e.target.value, 10))}
+            >
+            {Array.from({ length: 60 }, (_, i) => (
+                <option key={i} value={i}>
+                {i.toString().padStart(2, '0')}
+                </option>
+            ))}
+            </select>
+            {!is24Hour && (
+            <select
+                className="time_select"
+                value={hour >= 12 ? 'PM' : 'AM'}
+                onChange={(e) => {
+                const isPM = e.target.value === 'PM';
+                const baseHour = hour % 12;
+                onPeriodChange(isPM ? baseHour + 12 : baseHour);
+                }}
+            >
+                <option value="AM">AM</option>
+                <option value="PM">PM</option>
+            </select>
+            )}
+        </div>
+        </>
+    );
+    }
     return (
         <div className='mysched_page'>
             <Header />
@@ -130,38 +185,32 @@ function MySched() {
                                             <input type="text" value={table.timezone} onChange={(e) => handleFieldChange(index, 'timezone', e.target.value)}/>
                                             <label>Starting Time:</label>
                                             <div className="start_time_selecter">
-                                                <select className="time_select">
-                                                    {Array.from({ length: 12 }, (_, i) => (
-                                                        <option key={i + 1} value={i + 1}>{i + 1}</option>
-                                                    ))}
-                                                </select>
-                                                <select className="time_select">
-                                                    {Array.from({ length: 60 }, (_, i) => (
-                                                        <option key={i} value={i}>{i.toString().padStart(2, '0')}</option>
-                                                    ))}
-                                                </select>
-                                                <select className="time_select">
-                                                    <option value="AM">AM</option>
-                                                    <option value="PM">PM</option>
-                                                </select>
+                                                <TimePicker
+                                                    hour={table.startHour}
+                                                    minute={table.startMinute}
+                                                    is24Hour={table.is24Hour}
+                                                    onHourChange={(h) => handleFieldChange(index, 'startHour', h)}
+                                                    onMinuteChange={(m) => handleFieldChange(index, 'startMinute', m)}
+                                                    onPeriodChange={(h) => handleFieldChange(index, 'startHour', h)}
+                                                />
                                             </div>
                                             <label>End Time:</label>
                                             <div className="end_time_selecter">
-                                                <select className="time_select">
-                                                    {Array.from({ length: 12 }, (_, i) => (
-                                                    <option key={i + 1} value={i + 1}>{i + 1}</option>
-                                                    ))}
-                                                </select>
-                                                <select className="time_select">
-                                                    {Array.from({ length: 60 }, (_, i) => (
-                                                    <option key={i} value={i}>{i.toString().padStart(2, '0')}</option>
-                                                    ))}
-                                                </select>
-                                                <select className="time_select">
-                                                    <option value="AM">AM</option>
-                                                    <option value="PM">PM</option>
-                                                </select>
+                                                <TimePicker
+                                                    hour={table.endHour}
+                                                    minute={table.endMinute}
+                                                    is24Hour={table.is24Hour}
+                                                    onHourChange={(h) => handleFieldChange(index, 'endHour', h)}
+                                                    onMinuteChange={(m) => handleFieldChange(index, 'endMinute', m)}
+                                                    onPeriodChange={(h) => handleFieldChange(index, 'endHour', h)}
+                                                />
                                             </div>
+                                            <label>24-Hour Format:</label>
+                                                <input
+                                                    type="checkbox"
+                                                    checked={table.is24Hour}
+                                                    onChange={(e) => handleFieldChange(index, 'is24Hour', e.target.checked)}
+                                                />
                                             <label>Block Name:</label>
                                             <div className="create_block_section">
                                                 <div className='name_block_color_container'>
@@ -179,6 +228,8 @@ function MySched() {
                                                     />
                                                 </div>
                                                     <button
+                                                        disabled={isInvalidTimeRange(table)}
+                                                        title={isInvalidTimeRange(table) ? "Invalid time range: End time must be after start time." : ""}
                                                         onClick={() => {
                                                             if (!newBlockName.trim()) return;
                                                             const blockId = `${tables.indexOf(currentTable)}-${currentTable.name}-draggable_block_${blocks.length}`;
@@ -248,8 +299,14 @@ function MySched() {
                                                 const totalMinutes = startTotalMinutes + i * currentTable.interval;
                                                 const hour = Math.floor(totalMinutes / 60);
                                                 const minute = totalMinutes % 60;
-                                                const label = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
-
+                                                let label;
+                                                if (currentTable.is24Hour) {
+                                                    label = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+                                                } else {
+                                                    const hour12 = hour % 12 || 12;
+                                                    const period = hour < 12 ? 'AM' : 'PM';
+                                                    label = `${hour12.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')} ${period}`;
+                                                }
                                                 rows.push(
                                                     <tr key={i}>
                                                         <td>{label}</td>
