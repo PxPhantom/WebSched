@@ -1,7 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
-import Routing from './static/pages/lvl1/routing';
+import Routing from './Different-Layouts/routing'; /*./Different-Layouts/routing*/
 import reportWebVitals from './reportWebVitals';
 import { BrowserRouter } from 'react-router-dom';
 

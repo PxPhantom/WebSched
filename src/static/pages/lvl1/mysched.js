@@ -18,11 +18,11 @@ function MySched() {
     const [newBlockColor, setNewBlockColor] = useState('#00ccff');
     const [placedBlocks, setPlacedBlocks] = useState({});
     const [activeClickBlock, setActiveClickBlock] = useState(null);
-    const [highlightedCell, setHighlightedCell] = useState(null);
+    const [setHighlightedCell] = useState(null);
     const [isAltHeld, setIsAltHeld] = useState(false);
     const [hoveredCell, setHoveredCell] = useState(null);
     const animationFrameRef = useRef(null);
-    
+
     const isInvalidTimeRange = (table) => {
         const start = table.startHour * 60 + table.startMinute;
         const end = table.endHour * 60 + table.endMinute;
@@ -95,57 +95,57 @@ function MySched() {
         };
     }, [isAltHeld]);
     function TimePicker({ label, hour, minute, is24Hour, onHourChange, onMinuteChange, onPeriodChange }) {
-    return (
-        <>
-        <label>{label}</label>
-        <div className="time_selecter">
-            <select
-            className="time_select"
-            value={is24Hour ? hour : ((hour % 12) || 12)}
-            onChange={(e) => {
-                const newHour = parseInt(e.target.value, 10);
-                const adjusted = is24Hour
-                ? newHour
-                : hour >= 12
-                    ? (newHour % 12) + 12
-                    : newHour % 12;
-                onHourChange(adjusted);
-            }}
-            >
-            {Array.from({ length: is24Hour ? 24 : 12 }, (_, i) => (
-                <option key={i} value={is24Hour ? i : i + 1}>
-                {is24Hour ? i.toString().padStart(2, '0') : i + 1}
-                </option>
-            ))}
-            </select>
-            <select
-            className="time_select"
-            value={minute}
-            onChange={(e) => onMinuteChange(parseInt(e.target.value, 10))}
-            >
-            {Array.from({ length: 60 }, (_, i) => (
-                <option key={i} value={i}>
-                {i.toString().padStart(2, '0')}
-                </option>
-            ))}
-            </select>
-            {!is24Hour && (
-            <select
-                className="time_select"
-                value={hour >= 12 ? 'PM' : 'AM'}
-                onChange={(e) => {
-                const isPM = e.target.value === 'PM';
-                const baseHour = hour % 12;
-                onPeriodChange(isPM ? baseHour + 12 : baseHour);
-                }}
-            >
-                <option value="AM">AM</option>
-                <option value="PM">PM</option>
-            </select>
-            )}
-        </div>
-        </>
-    );
+        return (
+            <>
+                <label>{label}</label>
+                <div className="time_selecter">
+                    <select
+                        className="time_select"
+                        value={is24Hour ? hour : ((hour % 12) || 12)}
+                        onChange={(e) => {
+                            const newHour = parseInt(e.target.value, 10);
+                            const adjusted = is24Hour
+                                ? newHour
+                                : hour >= 12
+                                    ? (newHour % 12) + 12
+                                    : newHour % 12;
+                            onHourChange(adjusted);
+                        }}
+                    >
+                        {Array.from({ length: is24Hour ? 24 : 12 }, (_, i) => (
+                            <option key={i} value={is24Hour ? i : i + 1}>
+                                {is24Hour ? i.toString().padStart(2, '0') : i + 1}
+                            </option>
+                        ))}
+                    </select>
+                    <select
+                        className="time_select"
+                        value={minute}
+                        onChange={(e) => onMinuteChange(parseInt(e.target.value, 10))}
+                    >
+                        {Array.from({ length: 60 }, (_, i) => (
+                            <option key={i} value={i}>
+                                {i.toString().padStart(2, '0')}
+                            </option>
+                        ))}
+                    </select>
+                    {!is24Hour && (
+                        <select
+                            className="time_select"
+                            value={hour >= 12 ? 'PM' : 'AM'}
+                            onChange={(e) => {
+                                const isPM = e.target.value === 'PM';
+                                const baseHour = hour % 12;
+                                onPeriodChange(isPM ? baseHour + 12 : baseHour);
+                            }}
+                        >
+                            <option value="AM">AM</option>
+                            <option value="PM">PM</option>
+                        </select>
+                    )}
+                </div>
+            </>
+        );
     }
     return (
         <div className='mysched_page'>
@@ -157,7 +157,7 @@ function MySched() {
                         <span>Empty Schedule?Create One Now!</span>
                         <button onClick={Button}><img src={img.plus} alt="plus_sign"></img>Create New Table</button>
                     </div>
-            ) : (<div className='created_container'> {/*Created*/}
+                ) : (<div className='created_container'> {/*Created*/}
                     <div className='action_sched_header'>
                         <div className='search_create'>
                             <input className='search_input' text="text" placeholder='Search Schedules...' value={user_search_input} onChange={(e) => setSearchTerm(e.target.value)}></input>
@@ -176,57 +176,57 @@ function MySched() {
                             <div className='table_list_container'>
                                 {filteredTables.map((table, index) => (
                                     <div className="table_list_item" key={index} title={table.name}>
-                                    <button id={`table-${index}`} onClick={() => TableClick(index)} disabled={isEditing} title={isEditing ? "Finish editing first" : ""}> {table.name} </button>
-                                    {isEditing && expandedIndex === index && (
-                                        <div className="table_accordion_content">
-                                            <label>Title:</label>
-                                            <input type="text" value={table.name} onChange={(e) => handleFieldChange(index, 'name', e.target.value)}/>
-                                            <label>Timezone:</label>
-                                            <input type="text" value={table.timezone} onChange={(e) => handleFieldChange(index, 'timezone', e.target.value)}/>
-                                            <label>Starting Time:</label>
-                                            <div className="start_time_selecter">
-                                                <TimePicker
-                                                    hour={table.startHour}
-                                                    minute={table.startMinute}
-                                                    is24Hour={table.is24Hour}
-                                                    onHourChange={(h) => handleFieldChange(index, 'startHour', h)}
-                                                    onMinuteChange={(m) => handleFieldChange(index, 'startMinute', m)}
-                                                    onPeriodChange={(h) => handleFieldChange(index, 'startHour', h)}
-                                                />
-                                            </div>
-                                            <label>End Time:</label>
-                                            <div className="end_time_selecter">
-                                                <TimePicker
-                                                    hour={table.endHour}
-                                                    minute={table.endMinute}
-                                                    is24Hour={table.is24Hour}
-                                                    onHourChange={(h) => handleFieldChange(index, 'endHour', h)}
-                                                    onMinuteChange={(m) => handleFieldChange(index, 'endMinute', m)}
-                                                    onPeriodChange={(h) => handleFieldChange(index, 'endHour', h)}
-                                                />
-                                            </div>
-                                            <label>24-Hour Format:</label>
+                                        <button id={`table-${index}`} onClick={() => TableClick(index)} disabled={isEditing} title={isEditing ? "Finish editing first" : ""}> {table.name} </button>
+                                        {isEditing && expandedIndex === index && (
+                                            <div className="table_accordion_content">
+                                                <label>Title:</label>
+                                                <input type="text" value={table.name} onChange={(e) => handleFieldChange(index, 'name', e.target.value)} />
+                                                <label>Timezone:</label>
+                                                <input type="text" value={table.timezone} onChange={(e) => handleFieldChange(index, 'timezone', e.target.value)} />
+                                                <label>Starting Time:</label>
+                                                <div className="start_time_selecter">
+                                                    <TimePicker
+                                                        hour={table.startHour}
+                                                        minute={table.startMinute}
+                                                        is24Hour={table.is24Hour}
+                                                        onHourChange={(h) => handleFieldChange(index, 'startHour', h)}
+                                                        onMinuteChange={(m) => handleFieldChange(index, 'startMinute', m)}
+                                                        onPeriodChange={(h) => handleFieldChange(index, 'startHour', h)}
+                                                    />
+                                                </div>
+                                                <label>End Time:</label>
+                                                <div className="end_time_selecter">
+                                                    <TimePicker
+                                                        hour={table.endHour}
+                                                        minute={table.endMinute}
+                                                        is24Hour={table.is24Hour}
+                                                        onHourChange={(h) => handleFieldChange(index, 'endHour', h)}
+                                                        onMinuteChange={(m) => handleFieldChange(index, 'endMinute', m)}
+                                                        onPeriodChange={(h) => handleFieldChange(index, 'endHour', h)}
+                                                    />
+                                                </div>
+                                                <label>24-Hour Format:</label>
                                                 <input
                                                     type="checkbox"
                                                     checked={table.is24Hour}
                                                     onChange={(e) => handleFieldChange(index, 'is24Hour', e.target.checked)}
                                                 />
-                                            <label>Block Name:</label>
-                                            <div className="create_block_section">
-                                                <div className='name_block_color_container'>
-                                                    <input
-                                                        type="text"
-                                                        className='block_name_input'
-                                                        value={newBlockName}
-                                                        onChange={(e) => setNewBlockName(e.target.value)}
-                                                    />
-                                                    <input
-                                                        type="color"
-                                                        className='block_color_picker'
-                                                        value={newBlockColor}
-                                                        onChange={(e) => setNewBlockColor(e.target.value)}
-                                                    />
-                                                </div>
+                                                <label>Block Name:</label>
+                                                <div className="create_block_section">
+                                                    <div className='name_block_color_container'>
+                                                        <input
+                                                            type="text"
+                                                            className='block_name_input'
+                                                            value={newBlockName}
+                                                            onChange={(e) => setNewBlockName(e.target.value)}
+                                                        />
+                                                        <input
+                                                            type="color"
+                                                            className='block_color_picker'
+                                                            value={newBlockColor}
+                                                            onChange={(e) => setNewBlockColor(e.target.value)}
+                                                        />
+                                                    </div>
                                                     <button
                                                         disabled={isInvalidTimeRange(table)}
                                                         title={isInvalidTimeRange(table) ? "Invalid time range: End time must be after start time." : ""}
@@ -239,38 +239,38 @@ function MySched() {
                                                     >
                                                         Add Block
                                                     </button>
-                                                <div className="block_preview_area">
-                                                    {blocks.map((block, i) => (
-                                                    <div
-                                                        key={i}
-                                                        className="draggable_block"
-                                                        draggable
-                                                        onDragStart={(e) => {
-                                                        e.dataTransfer.setData('block', JSON.stringify(block));
-                                                        }}
-                                                        style={{ backgroundColor: block.color }}
-                                                    >
-                                                        {block.name}
-                                                        <label className="draggable_multi-select">
-                                                            <input
-                                                                type="checkbox"
-                                                                checked={activeClickBlock?.id === block.id}
-                                                                onChange={(e) => {
-                                                                if (e.target.checked) {
-                                                                    setActiveClickBlock(block);
-                                                                } else {
-                                                                    setActiveClickBlock(null);
-                                                                }
+                                                    <div className="block_preview_area">
+                                                        {blocks.map((block, i) => (
+                                                            <div
+                                                                key={i}
+                                                                className="draggable_block"
+                                                                draggable
+                                                                onDragStart={(e) => {
+                                                                    e.dataTransfer.setData('block', JSON.stringify(block));
                                                                 }}
-                                                            />
-                                                            <span className="checkmark"></span> Click to Place
-                                                        </label>
+                                                                style={{ backgroundColor: block.color }}
+                                                            >
+                                                                {block.name}
+                                                                <label className="draggable_multi-select">
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        checked={activeClickBlock?.id === block.id}
+                                                                        onChange={(e) => {
+                                                                            if (e.target.checked) {
+                                                                                setActiveClickBlock(block);
+                                                                            } else {
+                                                                                setActiveClickBlock(null);
+                                                                            }
+                                                                        }}
+                                                                    />
+                                                                    <span className="checkmark"></span> Click to Place
+                                                                </label>
+                                                            </div>
+                                                        ))}
                                                     </div>
-                                                    ))}
                                                 </div>
                                             </div>
-                                        </div>
-                                    )}
+                                        )}
                                     </div>
                                 ))}
                             </div>
@@ -282,7 +282,7 @@ function MySched() {
                                         <tr>
                                             <th>Time</th>
                                             {daysToShow.map((day, index) => (
-                                            <th key={index}>{day}</th>
+                                                <th key={index}>{day}</th>
                                             ))}
                                         </tr>
                                     </thead>
@@ -319,34 +319,34 @@ function MySched() {
                                                             if (!currentBlock) {
                                                                 return (
                                                                     <td
-                                                                    key={dayIndex}
-                                                                    onDragOver={(e) => e.preventDefault()}
-                                                                    onDrop={(e) => {
-                                                                        const rawData = e.dataTransfer.getData('block');
+                                                                        key={dayIndex}
+                                                                        onDragOver={(e) => e.preventDefault()}
+                                                                        onDrop={(e) => {
+                                                                            const rawData = e.dataTransfer.getData('block');
                                                                             if (!rawData) return;
-                                                                        const block = JSON.parse(rawData);
-                                                                        const blockId = `${tables.indexOf(currentTable)}-${currentTable.name}-draggable_block_${Date.now()}`;
-                                                                        block.id = block.id || blockId;
+                                                                            const block = JSON.parse(rawData);
+                                                                            const blockId = `${tables.indexOf(currentTable)}-${currentTable.name}-draggable_block_${Date.now()}`;
+                                                                            block.id = block.id || blockId;
 
-                                                                        setPlacedBlocks((prev) => ({
-                                                                        ...prev,
-                                                                        [cellKey]: block,
-                                                                        }));
-                                                                    }}
-                                                                    onClick={() => {
-                                                                    if (activeClickBlock) {
-                                                                        const blockToPlace = {
-                                                                            ...activeClickBlock,
-                                                                            id: activeClickBlock.id
-                                                                        };
+                                                                            setPlacedBlocks((prev) => ({
+                                                                                ...prev,
+                                                                                [cellKey]: block,
+                                                                            }));
+                                                                        }}
+                                                                        onClick={() => {
+                                                                            if (activeClickBlock) {
+                                                                                const blockToPlace = {
+                                                                                    ...activeClickBlock,
+                                                                                    id: activeClickBlock.id
+                                                                                };
 
-                                                                        setPlacedBlocks(prev => ({
-                                                                            ...prev,
-                                                                            [cellKey]: blockToPlace,
-                                                                        }));
-                                                                    }
-                                                                }}
-                                                                    style={{ cursor: activeClickBlock ? 'pointer' : 'default' }}
+                                                                                setPlacedBlocks(prev => ({
+                                                                                    ...prev,
+                                                                                    [cellKey]: blockToPlace,
+                                                                                }));
+                                                                            }
+                                                                        }}
+                                                                        style={{ cursor: activeClickBlock ? 'pointer' : 'default' }}
                                                                     />
                                                                 );
                                                             }
@@ -379,22 +379,22 @@ function MySched() {
                                                                         /*console.log(`Hovering cell: row=${actualRowIndex}, col=${dayIndex}`);*/
                                                                     }}
                                                                     onClick={(e) => {
-                                                                    const cell = e.currentTarget;
-                                                                    const rect = cell.getBoundingClientRect();
-                                                                    const offsetY = e.clientY - rect.top;
-                                                                    const perRowHeight = rect.height / rowSpan;
-                                                                    const rowOffset = Math.floor(offsetY / perRowHeight);
-                                                                    const actualRowIndex = i + rowOffset;
+                                                                        const cell = e.currentTarget;
+                                                                        const rect = cell.getBoundingClientRect();
+                                                                        const offsetY = e.clientY - rect.top;
+                                                                        const perRowHeight = rect.height / rowSpan;
+                                                                        const rowOffset = Math.floor(offsetY / perRowHeight);
+                                                                        const actualRowIndex = i + rowOffset;
 
-                                                                    setHighlightedCell({ row: actualRowIndex, col: dayIndex });
-                                                                    if (e.altKey) {
-                                                                        const keyToRemove = `${actualRowIndex}-${dayIndex}`;
-                                                                        setPlacedBlocks((prev) => {
-                                                                        const updated = { ...prev };
-                                                                        delete updated[keyToRemove];
-                                                                        return updated;
-                                                                        });
-                                                                    }
+                                                                        setHighlightedCell({ row: actualRowIndex, col: dayIndex });
+                                                                        if (e.altKey) {
+                                                                            const keyToRemove = `${actualRowIndex}-${dayIndex}`;
+                                                                            setPlacedBlocks((prev) => {
+                                                                                const updated = { ...prev };
+                                                                                delete updated[keyToRemove];
+                                                                                return updated;
+                                                                            });
+                                                                        }
                                                                     }}
                                                                     onContextMenu={(e) => {
                                                                         e.preventDefault();
@@ -429,32 +429,32 @@ function MySched() {
                                                                         onDragStart={(e) =>
                                                                             e.dataTransfer.setData('block', JSON.stringify(currentBlock))
                                                                         }
-                                                                        >
+                                                                    >
                                                                         {currentBlock.name}
                                                                         {isAltHeld && hoveredCell &&
                                                                             hoveredCell.row >= i &&
                                                                             hoveredCell.row < i + rowSpan &&
                                                                             hoveredCell.col === dayIndex && (
                                                                                 <div
-                                                                                className="row-highlight-overlay"
-                                                                                style={{
-                                                                                    top: `${((hoveredCell.row - i) / rowSpan) * 100}%`,
-                                                                                    height: `${100 / rowSpan}%`
-                                                                                }}
-                                                                            />
-                                                                        )}
+                                                                                    className="row-highlight-overlay"
+                                                                                    style={{
+                                                                                        top: `${((hoveredCell.row - i) / rowSpan) * 100}%`,
+                                                                                        height: `${100 / rowSpan}%`
+                                                                                    }}
+                                                                                />
+                                                                            )}
                                                                         <button
                                                                             onClick={(e) => {
-                                                                            e.stopPropagation();
-                                                                            setPlacedBlocks(prev => {
-                                                                                const newBlocks = { ...prev };
-                                                                                Object.keys(newBlocks).forEach(key => {
-                                                                                if (newBlocks[key]?.id === currentBlock.id) {
-                                                                                    delete newBlocks[key];
-                                                                                }
+                                                                                e.stopPropagation();
+                                                                                setPlacedBlocks(prev => {
+                                                                                    const newBlocks = { ...prev };
+                                                                                    Object.keys(newBlocks).forEach(key => {
+                                                                                        if (newBlocks[key]?.id === currentBlock.id) {
+                                                                                            delete newBlocks[key];
+                                                                                        }
+                                                                                    });
+                                                                                    return newBlocks;
                                                                                 });
-                                                                                return newBlocks;
-                                                                            });
                                                                             }}
                                                                         >
                                                                             ×
