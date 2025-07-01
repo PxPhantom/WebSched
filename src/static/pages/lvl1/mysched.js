@@ -24,6 +24,8 @@ function MySched() {
     const animationFrameRef = useRef(null);
     const [selectedTableIndex, setSelectedTableIndex] = useState(null);
     const [isTableSaved, setIsTableSaved] = useState(false);
+    const [editingBlockId, setEditingBlockId] = useState(null);
+    const [tempBlockName, setTempBlockName] = useState('');
 
     const isInvalidTimeRange = (table) => {
         const start = table.startHour * 60 + table.startMinute;
@@ -257,24 +259,65 @@ function MySched() {
                                                                 className="draggable_block"
                                                                 draggable
                                                                 onDragStart={(e) => {
-                                                                    e.dataTransfer.setData('block', JSON.stringify(block));
+                                                                e.dataTransfer.setData('block', JSON.stringify(block));
                                                                 }}
                                                                 style={{ backgroundColor: block.color }}
                                                             >
-                                                                {block.name}
-                                                                <label className="draggable_multi-select">
-                                                                    <input
-                                                                        type="checkbox"
-                                                                        checked={activeClickBlock?.id === block.id}
-                                                                        onChange={(e) => {
-                                                                            if (e.target.checked) {
-                                                                                setActiveClickBlock(block);
-                                                                            } else {
-                                                                                setActiveClickBlock(null);
+                                                                {editingBlockId === block.id ? (
+                                                                <input
+                                                                    type="text"
+                                                                    value={tempBlockName}
+                                                                    onChange={(e) => setTempBlockName(e.target.value)}
+                                                                    onKeyDown={(e) => {
+                                                                    if (e.key === 'Enter') {
+                                                                        const newName = tempBlockName.trim();
+                                                                        if (newName) {
+                                                                        setBlocks(prev =>
+                                                                            prev.map(b => b.id === block.id ? { ...b, name: newName } : b)
+                                                                        );
+                                                                        setPlacedBlocks(prev => {
+                                                                            const updated = { ...prev };
+                                                                            for (const key in updated) {
+                                                                            if (updated[key]?.id === block.id) {
+                                                                                updated[key] = { ...updated[key], name: newName };
                                                                             }
-                                                                        }}
-                                                                    />
-                                                                    <span className="checkmark"></span> Click to Place
+                                                                            }
+                                                                            return updated;
+                                                                        });
+                                                                        }
+                                                                        setEditingBlockId(null);
+                                                                    } else if (e.key === 'Escape') {
+                                                                        setEditingBlockId(null);
+                                                                    }
+                                                                    }}
+                                                                    onBlur={() => setEditingBlockId(null)}
+                                                                    autoFocus
+                                                                />
+                                                                ) : (
+                                                                <span
+                                                                    onClick={() => {
+                                                                    setEditingBlockId(block.id);
+                                                                    setTempBlockName(block.name);
+                                                                    }}
+                                                                    style={{ cursor: 'pointer', fontWeight: 'bold' }}
+                                                                >
+                                                                    {block.name}
+                                                                </span>
+                                                                )}
+
+                                                                <label className="draggable_multi-select">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked={activeClickBlock?.id === block.id}
+                                                                    onChange={(e) => {
+                                                                    if (e.target.checked) {
+                                                                        setActiveClickBlock(block);
+                                                                    } else {
+                                                                        setActiveClickBlock(null);
+                                                                    }
+                                                                    }}
+                                                                />
+                                                                <span className="checkmark">Click to Place</span>
                                                                 </label>
                                                             </div>
                                                         ))}

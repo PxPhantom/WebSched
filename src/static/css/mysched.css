@@ -92,7 +92,7 @@ body {
     background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
 }
 
-.mysched_page_container span {
+.mysched_page_container > span {
     font-size: 2.5rem;
     font-weight: 700;
     text-align: center;
@@ -514,6 +514,10 @@ body {
 .draggable_multi-select input[type="checkbox"] {
     width: 1rem;
     height: 1rem;
+}
+
+.checkmark {
+    color: white;
 }
 
 .row-highlight-overlay {
