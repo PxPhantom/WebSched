@@ -607,6 +607,18 @@ body {
     flex: 1;
 }
 
+td,
+.weekly_table *:not(.draggable_block) {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.draggable_block {
+  -webkit-user-drag: element;
+  user-select: none;
+}
+
+
 .table_list_container::-webkit-scrollbar,
 .table::-webkit-scrollbar,
 .block_preview_area::-webkit-scrollbar {

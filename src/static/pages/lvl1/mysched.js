@@ -26,6 +26,9 @@ function MySched() {
     const [isTableSaved, setIsTableSaved] = useState(false);
     const [editingBlockId, setEditingBlockId] = useState(null);
     const [tempBlockName, setTempBlockName] = useState('');
+    const [dragStartCell, setDragStartCell] = useState(null);
+    const [dragOverCell, setDragOverCell] = useState(null);
+    const [isDraggingVertical, setIsDraggingVertical] = useState(false);
 
     const isInvalidTimeRange = (table) => {
         const start = table.startHour * 60 + table.startMinute;
@@ -107,6 +110,17 @@ function MySched() {
             }
         };
     }, [isAltHeld]);
+    useEffect(() => {
+        const handleEscape = (e) => {
+            if (e.key === "Escape") {
+                setIsDraggingVertical(false);
+                setDragStartCell(null);
+                setDragOverCell(null);
+            }
+        };
+        window.addEventListener("keydown", handleEscape);
+        return () => window.removeEventListener("keydown", handleEscape);
+    }, []);
     function TimePicker({ label, hour, minute, is24Hour, onHourChange, onMinuteChange, onPeriodChange }) {
         return (
             <>
@@ -396,32 +410,38 @@ function MySched() {
                                                                     return (
                                                                         <td
                                                                             key={dayIndex}
-                                                                            onDragOver={(e) => e.preventDefault()}
-                                                                            onDrop={(e) => {
-                                                                                const rawData = e.dataTransfer.getData('block');
-                                                                                if (!rawData) return;
-                                                                                const block = JSON.parse(rawData);
-                                                                                const blockId = `${tables.indexOf(currentTable)}-${currentTable.name}-draggable_block_${Date.now()}`;
-                                                                                block.id = block.id || blockId;
-
-                                                                                setPlacedBlocks((prev) => ({
-                                                                                    ...prev,
-                                                                                    [cellKey]: block,
-                                                                                }));
-                                                                            }}
-                                                                            onClick={() => {
+                                                                            onMouseDown={() => {
                                                                                 if (activeClickBlock) {
-                                                                                    const blockToPlace = {
-                                                                                        ...activeClickBlock,
-                                                                                        id: activeClickBlock.id
-                                                                                    };
-
-                                                                                    setPlacedBlocks(prev => ({
-                                                                                        ...prev,
-                                                                                        [cellKey]: blockToPlace,
-                                                                                    }));
+                                                                                    setDragStartCell({ row: i, col: dayIndex });
+                                                                                    setDragOverCell({ row: i, col: dayIndex });
+                                                                                    setIsDraggingVertical(true);
                                                                                 }
                                                                             }}
+                                                                            onMouseEnter={() => {
+                                                                                if (isDraggingVertical && dragStartCell?.col === dayIndex) {
+                                                                                    setDragOverCell({ row: i, col: dayIndex });
+                                                                                }
+                                                                            }}
+                                                                            onMouseUp={() => {
+                                                                                if (isDraggingVertical && dragStartCell && dragOverCell && dragStartCell.col === dayIndex) {
+                                                                                    const start = Math.min(dragStartCell.row, dragOverCell.row);
+                                                                                    const end = Math.max(dragStartCell.row, dragOverCell.row);
+                                                                                    const updates = {};
+
+                                                                                    for (let r = start; r <= end; r++) {
+                                                                                        const key = `${r}-${dayIndex}`;
+                                                                                        updates[key] = {
+                                                                                            ...activeClickBlock,
+                                                                                            id: activeClickBlock.id,
+                                                                                        };
+                                                                                    }
+                                                                                    setPlacedBlocks(prev => ({ ...prev, ...updates }));
+                                                                                    setIsDraggingVertical(false);
+                                                                                    setDragStartCell(null);
+                                                                                    setDragOverCell(null);
+                                                                                }
+                                                                            }}
+                                                                            onDragOver={(e) => e.preventDefault()}
                                                                             style={{ cursor: activeClickBlock ? 'pointer' : 'default' }}
                                                                         />
                                                                     );
