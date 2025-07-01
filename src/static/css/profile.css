@@ -44,3 +44,17 @@
     margin-bottom: 0vw;
     align-self: flex-start;
 }
+
+.username-change {
+    display: flex;
+    flex-direction: column;
+    width: 25vw;
+    margin: 0vw 0vw 1vw 2vw;
+}
+
+.username-change h3 {
+    width: 15vw;
+    color: white;
+}
+
+.input-user-change {}

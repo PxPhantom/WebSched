@@ -10,10 +10,10 @@ function Profile() {
                     <h1>Profile</h1>
                     <p>Manage your account profile</p>
                     <div className='profile-divider'></div>
-                </div>
-                <div className='username-change'>
-                    <h3>Username</h3>
-                    <input type='text' placeholder='Username' className='input-user-change'></input>
+                    <div className='username-change'>
+                        <h3>Username</h3>
+                        <input type='text' placeholder='Username' className='input-user-change' />
+                    </div>
                 </div>
             </div>
         </div>
