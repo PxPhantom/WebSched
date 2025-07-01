@@ -20,7 +20,7 @@ function MySched() {
     const [newBlockColor, setNewBlockColor] = useState('#00ccff');
     const [placedBlocks, setPlacedBlocks] = useState({});
     const [activeClickBlock, setActiveClickBlock] = useState(null);
-    const [highlightedCell, setHighlightedCell] = useState(null);
+    const [, setHighlightedCell] = useState(null);
     const [isAltHeld, setIsAltHeld] = useState(false);
     const [hoveredCell, setHoveredCell] = useState(null);
     const animationFrameRef = useRef(null);
@@ -390,7 +390,7 @@ function MySched() {
                                                                     }
                                                                     }}
                                                                 />
-                                                                <span className="checkmark">Click to Place</span>
+                                                                <span className="checkmark">Click to Place/Drag</span>
                                                                 </label>
                                                             </div>
                                                         ))}
