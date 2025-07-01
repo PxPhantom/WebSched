@@ -409,7 +409,6 @@ function MySched() {
 
                                                                         console.log(`Right-clicked cell: row=${actualRowIndex}, col=${dayIndex}`);
                                                                     }}
-                                                                    onDragOver={(e) => e.preventDefault()}
                                                                     onDrop={(e) => {
                                                                         const rawData = e.dataTransfer.getData('block');
                                                                         if (!rawData) return;
