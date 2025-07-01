@@ -1,9 +1,9 @@
 "use client"
 
-import "../../css/homepage.css"
-import * as img from "../../img/images.js"
+import "../Different-Layouts/homepage.css"
+import * as img from "../static/img/images"
 import { useNavigate } from "react-router-dom"
-import Header from "./header.js"
+import Header from "./header"
 
 function HomePage() {
     const navigate = useNavigate()
@@ -170,4 +170,4 @@ function HomePage() {
     )
 }
 
-export default HomePage
+export default HomePage;
