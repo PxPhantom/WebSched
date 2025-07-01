@@ -1,33 +1,76 @@
-import React from 'react';
-import * as img from '../../img/images.js';
-import '../../css/header.css';
-import { useNavigate } from 'react-router-dom';
+"use client"
 
+import React from "react"
+import { useNavigate, useLocation } from "react-router-dom"
+import * as img from "../../img/images.js"
+import "../../css/header.css"
 
 function Header() {
-  const navigate = useNavigate();
+    const navigate = useNavigate()
+    const location = useLocation()
 
-  return (
-    <div className='header_container'>
-      <div className='img_logo'>
-        <img className='logo' src={img.logo} alt='Logo'></img>
-        <p className='logo_text'>WebSched</p>
-      </div>
-      <div className='nav_links_container'>
-        <ul>
-          <li><button onClick={() => navigate("/")}>Home</button></li>
-          <hr className='vertical_line'></hr>
-          <li><button onClick={() => navigate("/MySched")}>MySchedule</button></li>
-          <hr className='vertical_line'></hr>
-          <li><button onClick={() => navigate("/Settings")}>Settings</button></li>
-          <hr className='vertical_line'></hr>
-          <li><button onClick={() => navigate("/Profile")}>Profile</button></li>
-          <hr className='vertical_line'></hr>
-          <li><button onClick={() => navigate("/login_register")}>Login/Register</button></li> {/*temporary - delete*/}
-        </ul>
-      </div>
-    </div>
-  );
+    const isActive = (path) => {
+        if (path === "/") {
+            return location.pathname === "/"
+        }
+        return location.pathname.startsWith(path)
+    }
+
+    const navItems = [
+        { path: "/", label: "Home" },
+        { path: "/MySched", label: "MySchedule" },
+        { path: "/Settings", label: "Settings" },
+        { path: "/Profile", label: "Profile" },
+        { path: "/login_register", label: "Login/Register", isTemporary: true },
+    ]
+
+    const handleNavigation = (path) => {
+        navigate(path)
+    }
+
+    const handleLogoClick = () => {
+        navigate("/")
+    }
+
+    return (
+        <header className="header_container" role="banner">
+            <div
+                className="img_logo"
+                onClick={handleLogoClick}
+                style={{ cursor: "pointer" }}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                        handleLogoClick()
+                    }
+                }}
+            >
+                <img className="logo" src={img.logo || "/favicon.ico"} alt="WebSched Logo" loading="eager" />
+                <h1 className="logo_text">WebSched</h1>
+            </div>
+
+            <nav className="nav_links_container" role="navigation" aria-label="Main navigation">
+                <ul>
+                    {navItems.map((item, index) => (
+                        <React.Fragment key={item.path}>
+                            <li>
+                                <button
+                                    onClick={() => handleNavigation(item.path)}
+                                    className={isActive(item.path) ? "active" : ""}
+                                    aria-current={isActive(item.path) ? "page" : undefined}
+                                    title={`Navigate to ${item.label}`}
+                                >
+                                    {item.label}
+                                </button>
+                            </li>
+                            {index < navItems.length - 1 && <div className="vertical_line" aria-hidden="true" />}
+                        </React.Fragment>
+                    ))}
+                </ul>
+            </nav>
+        </header>
+    )
 }
 
 export default Header;

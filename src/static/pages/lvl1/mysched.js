@@ -18,10 +18,11 @@ function MySched() {
     const [newBlockColor, setNewBlockColor] = useState('#00ccff');
     const [placedBlocks, setPlacedBlocks] = useState({});
     const [activeClickBlock, setActiveClickBlock] = useState(null);
-    const [setHighlightedCell] = useState(null);
+    const [highlightedCell, setHighlightedCell] = useState(null);
     const [isAltHeld, setIsAltHeld] = useState(false);
     const [hoveredCell, setHoveredCell] = useState(null);
     const animationFrameRef = useRef(null);
+    const [selectedTableIndex, setSelectedTableIndex] = useState(null);
 
     const isInvalidTimeRange = (table) => {
         const start = table.startHour * 60 + table.startMinute;
@@ -41,7 +42,7 @@ function MySched() {
         const newIndex = tables.length;
         const newTable = {
             name: `TitleMMMMMMMMMMMMMMMM ${newIndex}`,
-            startHour: 7,
+            startHour: 6,
             startMinute: 30,
             endHour: 18,
             endMinute: 0,
@@ -58,6 +59,7 @@ function MySched() {
     function TableClick(index) {
         setExpandedIndex(prev => (prev === index ? null : index));
         setIsEditing(true);
+        setSelectedTableIndex(index);
     }
     const handleFieldChange = (index, field, value) => {
         setTables(prev => {
@@ -154,7 +156,7 @@ function MySched() {
             <div className='mysched_page_container'>
                 {tables.length === 0 ? (
                     <div className='greeting_container'>
-                        <span>Empty Schedule?Create One Now!</span>
+                        <span>Empty Schedule? Create One Now!</span>
                         <button onClick={Button}><img src={img.plus} alt="plus_sign"></img>Create New Table</button>
                     </div>
                 ) : (<div className='created_container'> {/*Created*/}
@@ -176,7 +178,7 @@ function MySched() {
                             <div className='table_list_container'>
                                 {filteredTables.map((table, index) => (
                                     <div className="table_list_item" key={index} title={table.name}>
-                                        <button id={`table-${index}`} onClick={() => TableClick(index)} disabled={isEditing} title={isEditing ? "Finish editing first" : ""}> {table.name} </button>
+                                        <button id={`table-${index}`} onClick={() => TableClick(index)} disabled={isEditing} title={isEditing ? "Finish editing first" : ""} className={selectedTableIndex === index ? "active_table_button" : ""}> {table.name} </button>
                                         {isEditing && expandedIndex === index && (
                                             <div className="table_accordion_content">
                                                 <label>Title:</label>
@@ -295,18 +297,23 @@ function MySched() {
                                             const intervalCount = totalMinutes / currentTable.interval;
                                             const renderedCells = {};
                                             const startTotalMinutes = currentTable.startHour * 60 + currentTable.startMinute;
-                                            for (let i = 0; i <= intervalCount; i++) {
-                                                const totalMinutes = startTotalMinutes + i * currentTable.interval;
-                                                const hour = Math.floor(totalMinutes / 60);
-                                                const minute = totalMinutes % 60;
-                                                let label;
-                                                if (currentTable.is24Hour) {
-                                                    label = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
-                                                } else {
-                                                    const hour12 = hour % 12 || 12;
-                                                    const period = hour < 12 ? 'AM' : 'PM';
-                                                    label = `${hour12.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')} ${period}`;
-                                                }
+                                            for (let i = 0; i < intervalCount; i++) {
+                                                const currentMinutes = startTotalMinutes + i * currentTable.interval;
+                                                const nextMinutes = currentMinutes + currentTable.interval;
+
+                                                const formatTime = (minutes) => {
+                                                    const hour = Math.floor(minutes / 60);
+                                                    const minute = minutes % 60;
+                                                    if (currentTable.is24Hour) {
+                                                        return `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+                                                    } else {
+                                                        const hour12 = hour % 12 || 12;
+                                                        const period = hour < 12 ? 'AM' : 'PM';
+                                                        return `${hour12.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')} ${period}`;
+                                                    }
+                                                };
+
+                                                const label = `${formatTime(currentMinutes)} - ${formatTime(nextMinutes)}`;
                                                 rows.push(
                                                     <tr key={i}>
                                                         <td>{label}</td>
@@ -444,6 +451,8 @@ function MySched() {
                                                                                 />
                                                                             )}
                                                                         <button
+                                                                            className="remove-button"
+                                                                            title="Remove Block"
                                                                             onClick={(e) => {
                                                                                 e.stopPropagation();
                                                                                 setPlacedBlocks(prev => {

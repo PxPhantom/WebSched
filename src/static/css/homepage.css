@@ -11,7 +11,7 @@ html, body {
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 42.9vw;
+    height: 93.3vh;
     width: 100vw;
 }
 .greeting_card_container {
@@ -36,7 +36,7 @@ html, body {
     margin: 1.5vw;
     display: flex;
     flex-direction: row;
-    font-size: 3.5vw;
+    font-size: 3vw;
     font-weight: 700;
 }
 .user_name {
@@ -44,7 +44,7 @@ html, body {
 }
 .timetable_img {
     width: 45vw;
-    height: 30vw;
+    height: 25vw;
     border-radius: 2vw;
     outline: .26vw solid #FFFF;
 }

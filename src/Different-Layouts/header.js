@@ -9,7 +9,6 @@ function Header() {
     const navigate = useNavigate()
     const location = useLocation()
 
-    // Helper function to check if current route is active
     const isActive = (path) => {
         if (path === "/") {
             return location.pathname === "/"
@@ -17,7 +16,6 @@ function Header() {
         return location.pathname.startsWith(path)
     }
 
-    // Navigation items configuration
     const navItems = [
         { path: "/", label: "Home" },
         { path: "/MySched", label: "MySchedule" },
