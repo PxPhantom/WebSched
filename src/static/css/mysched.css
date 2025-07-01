@@ -279,7 +279,7 @@ body {
 .created_tables_container {
     display: flex;
     flex: 1;
-    min-height: 0;
+    min-height: 0vh;
 }
 
 .sidebar_container {

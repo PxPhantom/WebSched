@@ -23,6 +23,7 @@ function MySched() {
     const [hoveredCell, setHoveredCell] = useState(null);
     const animationFrameRef = useRef(null);
     const [selectedTableIndex, setSelectedTableIndex] = useState(null);
+    const [isTableSaved, setIsTableSaved] = useState(false);
 
     const isInvalidTimeRange = (table) => {
         const start = table.startHour * 60 + table.startMinute;
@@ -48,19 +49,27 @@ function MySched() {
             endMinute: 0,
             interval: 30,
             timezone: 'UTC - 8',
-            is24Hour: false
+            is24Hour: false,
+            hasBeenSaved: false,
         };
         setTables([...tables, newTable]);
         setCurrentTable(newTable);
         setIsEditing(true);
         setExpandedIndex(newIndex);
         setSearchTerm("");
+        setIsTableSaved(false);
     }
     function TableClick(index) {
-        setExpandedIndex(prev => (prev === index ? null : index));
+        const table = tables[index];
+        if (table.hasBeenSaved) {
+            setExpandedIndex(index);
+        } else {
+            setExpandedIndex(prev => (prev === index ? null : index));
+        }
         setIsEditing(true);
         setSelectedTableIndex(index);
     }
+
     const handleFieldChange = (index, field, value) => {
         setTables(prev => {
             const updated = [...prev];
@@ -270,6 +279,22 @@ function MySched() {
                                                             </div>
                                                         ))}
                                                     </div>
+                                                    {!table.hasBeenSaved && (
+                                                        <button
+                                                            onClick={() => {
+                                                                setTables(prev => {
+                                                                    const updated = [...prev];
+                                                                    updated[index] = { ...updated[index], hasBeenSaved: true };
+                                                                    return updated;
+                                                                });
+                                                                setIsEditing(false);
+                                                                setIsTableSaved(true);
+                                                                setSelectedTableIndex(index);
+                                                            }}
+                                                        >
+                                                            Save
+                                                        </button>
+                                                    )}
                                                 </div>
                                             </div>
                                         )}
@@ -278,56 +303,145 @@ function MySched() {
                             </div>
                         </div>
                         <div className='table_container'>
-                            <div className='table'>
-                                <table className='weekly_table'>
-                                    <thead>
-                                        <tr>
-                                            <th>Time</th>
-                                            {daysToShow.map((day, index) => (
-                                                <th key={index}>{day}</th>
-                                            ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {currentTable && (() => {
-                                            const rows = [];
-                                            const totalMinutes =
-                                                (currentTable.endHour * 60 + currentTable.endMinute) -
-                                                (currentTable.startHour * 60 + currentTable.startMinute);
-                                            const intervalCount = totalMinutes / currentTable.interval;
-                                            const renderedCells = {};
-                                            const startTotalMinutes = currentTable.startHour * 60 + currentTable.startMinute;
-                                            for (let i = 0; i < intervalCount; i++) {
-                                                const currentMinutes = startTotalMinutes + i * currentTable.interval;
-                                                const nextMinutes = currentMinutes + currentTable.interval;
+                            {isTableSaved ? (
+                                <div className='table'>
+                                    <table className='weekly_table'>
+                                        <thead>
+                                            <tr>
+                                                <th>Time</th>
+                                                {daysToShow.map((day, index) => (
+                                                    <th key={index}>{day}</th>
+                                                ))}
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {currentTable && (() => {
+                                                const rows = [];
+                                                const totalMinutes =
+                                                    (currentTable.endHour * 60 + currentTable.endMinute) -
+                                                    (currentTable.startHour * 60 + currentTable.startMinute);
+                                                const intervalCount = totalMinutes / currentTable.interval;
+                                                const renderedCells = {};
+                                                const startTotalMinutes = currentTable.startHour * 60 + currentTable.startMinute;
+                                                for (let i = 0; i < intervalCount; i++) {
+                                                    const currentMinutes = startTotalMinutes + i * currentTable.interval;
+                                                    const nextMinutes = currentMinutes + currentTable.interval;
 
-                                                const formatTime = (minutes) => {
-                                                    const hour = Math.floor(minutes / 60);
-                                                    const minute = minutes % 60;
-                                                    if (currentTable.is24Hour) {
-                                                        return `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
-                                                    } else {
-                                                        const hour12 = hour % 12 || 12;
-                                                        const period = hour < 12 ? 'AM' : 'PM';
-                                                        return `${hour12.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')} ${period}`;
-                                                    }
-                                                };
+                                                    const formatTime = (minutes) => {
+                                                        const hour = Math.floor(minutes / 60);
+                                                        const minute = minutes % 60;
+                                                        if (currentTable.is24Hour) {
+                                                            return `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+                                                        } else {
+                                                            const hour12 = hour % 12 || 12;
+                                                            const period = hour < 12 ? 'AM' : 'PM';
+                                                            return `${hour12.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')} ${period}`;
+                                                        }
+                                                    };
 
-                                                const label = `${formatTime(currentMinutes)} - ${formatTime(nextMinutes)}`;
-                                                rows.push(
-                                                    <tr key={i}>
-                                                        <td>{label}</td>
-                                                        {daysToShow.map((_, dayIndex) => {
-                                                            const cellKey = `${i}-${dayIndex}`;
-                                                            const currentBlock = placedBlocks[cellKey];
+                                                    const label = `${formatTime(currentMinutes)} - ${formatTime(nextMinutes)}`;
+                                                    rows.push(
+                                                        <tr key={i}>
+                                                            <td>{label}</td>
+                                                            {daysToShow.map((_, dayIndex) => {
+                                                                const cellKey = `${i}-${dayIndex}`;
+                                                                const currentBlock = placedBlocks[cellKey];
 
-                                                            if (renderedCells[cellKey]) return null;
+                                                                if (renderedCells[cellKey]) return null;
 
-                                                            if (!currentBlock) {
+                                                                if (!currentBlock) {
+                                                                    return (
+                                                                        <td
+                                                                            key={dayIndex}
+                                                                            onDragOver={(e) => e.preventDefault()}
+                                                                            onDrop={(e) => {
+                                                                                const rawData = e.dataTransfer.getData('block');
+                                                                                if (!rawData) return;
+                                                                                const block = JSON.parse(rawData);
+                                                                                const blockId = `${tables.indexOf(currentTable)}-${currentTable.name}-draggable_block_${Date.now()}`;
+                                                                                block.id = block.id || blockId;
+
+                                                                                setPlacedBlocks((prev) => ({
+                                                                                    ...prev,
+                                                                                    [cellKey]: block,
+                                                                                }));
+                                                                            }}
+                                                                            onClick={() => {
+                                                                                if (activeClickBlock) {
+                                                                                    const blockToPlace = {
+                                                                                        ...activeClickBlock,
+                                                                                        id: activeClickBlock.id
+                                                                                    };
+
+                                                                                    setPlacedBlocks(prev => ({
+                                                                                        ...prev,
+                                                                                        [cellKey]: blockToPlace,
+                                                                                    }));
+                                                                                }
+                                                                            }}
+                                                                            style={{ cursor: activeClickBlock ? 'pointer' : 'default' }}
+                                                                        />
+                                                                    );
+                                                                }
+                                                                let rowSpan = 1;
+                                                                for (let j = i + 1; j <= intervalCount; j++) {
+                                                                    const nextKey = `${j}-${dayIndex}`;
+                                                                    if (
+                                                                        placedBlocks[nextKey] &&
+                                                                        placedBlocks[nextKey].id === currentBlock.id
+                                                                    ) {
+                                                                        rowSpan++;
+                                                                        renderedCells[nextKey] = true;
+                                                                    } else {
+                                                                        break;
+                                                                    }
+                                                                }
+
                                                                 return (
                                                                     <td
                                                                         key={dayIndex}
-                                                                        onDragOver={(e) => e.preventDefault()}
+                                                                        rowSpan={rowSpan}
+                                                                        onMouseMove={(e) => {
+                                                                            if (!isAltHeld) return;
+                                                                            const rect = e.currentTarget.getBoundingClientRect();
+                                                                            const offsetY = e.clientY - rect.top;
+                                                                            const perRowHeight = rect.height / rowSpan;
+                                                                            const rowOffset = Math.floor(offsetY / perRowHeight);
+                                                                            const actualRowIndex = i + rowOffset;
+                                                                            updateHoveredCell(actualRowIndex, dayIndex);
+                                                                            /*console.log(`Hovering cell: row=${actualRowIndex}, col=${dayIndex}`);*/
+                                                                        }}
+                                                                        onClick={(e) => {
+                                                                            const cell = e.currentTarget;
+                                                                            const rect = cell.getBoundingClientRect();
+                                                                            const offsetY = e.clientY - rect.top;
+                                                                            const perRowHeight = rect.height / rowSpan;
+                                                                            const rowOffset = Math.floor(offsetY / perRowHeight);
+                                                                            const actualRowIndex = i + rowOffset;
+
+                                                                            setHighlightedCell({ row: actualRowIndex, col: dayIndex });
+                                                                            if (e.altKey) {
+                                                                                const keyToRemove = `${actualRowIndex}-${dayIndex}`;
+                                                                                setPlacedBlocks((prev) => {
+                                                                                    const updated = { ...prev };
+                                                                                    delete updated[keyToRemove];
+                                                                                    return updated;
+                                                                                });
+                                                                            }
+                                                                        }}
+                                                                        onContextMenu={(e) => {
+                                                                            e.preventDefault();
+                                                                            const cell = e.currentTarget;
+                                                                            const rect = cell.getBoundingClientRect();
+                                                                            const offsetY = e.clientY - rect.top;
+                                                                            const perRowHeight = rect.height / rowSpan;
+                                                                            const rowOffset = Math.floor(offsetY / perRowHeight);
+                                                                            const actualRowIndex = i + rowOffset;
+
+                                                                            setHighlightedCell({ row: actualRowIndex, col: dayIndex });
+
+                                                                            console.log(`Right-clicked cell: row=${actualRowIndex}, col=${dayIndex}`);
+                                                                        }}
                                                                         onDrop={(e) => {
                                                                             const rawData = e.dataTransfer.getData('block');
                                                                             if (!rawData) return;
@@ -340,146 +454,61 @@ function MySched() {
                                                                                 [cellKey]: block,
                                                                             }));
                                                                         }}
-                                                                        onClick={() => {
-                                                                            if (activeClickBlock) {
-                                                                                const blockToPlace = {
-                                                                                    ...activeClickBlock,
-                                                                                    id: activeClickBlock.id
-                                                                                };
-
-                                                                                setPlacedBlocks(prev => ({
-                                                                                    ...prev,
-                                                                                    [cellKey]: blockToPlace,
-                                                                                }));
-                                                                            }
-                                                                        }}
-                                                                        style={{ cursor: activeClickBlock ? 'pointer' : 'default' }}
-                                                                    />
-                                                                );
-                                                            }
-                                                            let rowSpan = 1;
-                                                            for (let j = i + 1; j <= intervalCount; j++) {
-                                                                const nextKey = `${j}-${dayIndex}`;
-                                                                if (
-                                                                    placedBlocks[nextKey] &&
-                                                                    placedBlocks[nextKey].id === currentBlock.id
-                                                                ) {
-                                                                    rowSpan++;
-                                                                    renderedCells[nextKey] = true;
-                                                                } else {
-                                                                    break;
-                                                                }
-                                                            }
-
-                                                            return (
-                                                                <td
-                                                                    key={dayIndex}
-                                                                    rowSpan={rowSpan}
-                                                                    onMouseMove={(e) => {
-                                                                        if (!isAltHeld) return;
-                                                                        const rect = e.currentTarget.getBoundingClientRect();
-                                                                        const offsetY = e.clientY - rect.top;
-                                                                        const perRowHeight = rect.height / rowSpan;
-                                                                        const rowOffset = Math.floor(offsetY / perRowHeight);
-                                                                        const actualRowIndex = i + rowOffset;
-                                                                        updateHoveredCell(actualRowIndex, dayIndex);
-                                                                        /*console.log(`Hovering cell: row=${actualRowIndex}, col=${dayIndex}`);*/
-                                                                    }}
-                                                                    onClick={(e) => {
-                                                                        const cell = e.currentTarget;
-                                                                        const rect = cell.getBoundingClientRect();
-                                                                        const offsetY = e.clientY - rect.top;
-                                                                        const perRowHeight = rect.height / rowSpan;
-                                                                        const rowOffset = Math.floor(offsetY / perRowHeight);
-                                                                        const actualRowIndex = i + rowOffset;
-
-                                                                        setHighlightedCell({ row: actualRowIndex, col: dayIndex });
-                                                                        if (e.altKey) {
-                                                                            const keyToRemove = `${actualRowIndex}-${dayIndex}`;
-                                                                            setPlacedBlocks((prev) => {
-                                                                                const updated = { ...prev };
-                                                                                delete updated[keyToRemove];
-                                                                                return updated;
-                                                                            });
-                                                                        }
-                                                                    }}
-                                                                    onContextMenu={(e) => {
-                                                                        e.preventDefault();
-                                                                        const cell = e.currentTarget;
-                                                                        const rect = cell.getBoundingClientRect();
-                                                                        const offsetY = e.clientY - rect.top;
-                                                                        const perRowHeight = rect.height / rowSpan;
-                                                                        const rowOffset = Math.floor(offsetY / perRowHeight);
-                                                                        const actualRowIndex = i + rowOffset;
-
-                                                                        setHighlightedCell({ row: actualRowIndex, col: dayIndex });
-
-                                                                        console.log(`Right-clicked cell: row=${actualRowIndex}, col=${dayIndex}`);
-                                                                    }}
-                                                                    onDrop={(e) => {
-                                                                        const rawData = e.dataTransfer.getData('block');
-                                                                        if (!rawData) return;
-                                                                        const block = JSON.parse(rawData);
-                                                                        const blockId = `${tables.indexOf(currentTable)}-${currentTable.name}-draggable_block_${Date.now()}`;
-                                                                        block.id = block.id || blockId;
-
-                                                                        setPlacedBlocks((prev) => ({
-                                                                            ...prev,
-                                                                            [cellKey]: block,
-                                                                        }));
-                                                                    }}
-                                                                >
-                                                                    <div
-                                                                        className="draggable_block"
-                                                                        style={{ backgroundColor: currentBlock.color }}
-                                                                        draggable
-                                                                        onDragStart={(e) =>
-                                                                            e.dataTransfer.setData('block', JSON.stringify(currentBlock))
-                                                                        }
                                                                     >
-                                                                        {currentBlock.name}
-                                                                        {isAltHeld && hoveredCell &&
-                                                                            hoveredCell.row >= i &&
-                                                                            hoveredCell.row < i + rowSpan &&
-                                                                            hoveredCell.col === dayIndex && (
-                                                                                <div
-                                                                                    className="row-highlight-overlay"
-                                                                                    style={{
-                                                                                        top: `${((hoveredCell.row - i) / rowSpan) * 100}%`,
-                                                                                        height: `${100 / rowSpan}%`
-                                                                                    }}
-                                                                                />
-                                                                            )}
-                                                                        <button
-                                                                            className="remove-button"
-                                                                            title="Remove Block"
-                                                                            onClick={(e) => {
-                                                                                e.stopPropagation();
-                                                                                setPlacedBlocks(prev => {
-                                                                                    const newBlocks = { ...prev };
-                                                                                    Object.keys(newBlocks).forEach(key => {
-                                                                                        if (newBlocks[key]?.id === currentBlock.id) {
-                                                                                            delete newBlocks[key];
-                                                                                        }
-                                                                                    });
-                                                                                    return newBlocks;
-                                                                                });
-                                                                            }}
+                                                                        <div
+                                                                            className="draggable_block"
+                                                                            style={{ backgroundColor: currentBlock.color }}
+                                                                            draggable
+                                                                            onDragStart={(e) =>
+                                                                                e.dataTransfer.setData('block', JSON.stringify(currentBlock))
+                                                                            }
                                                                         >
-                                                                            ×
-                                                                        </button>
-                                                                    </div>
-                                                                </td>
-                                                            );
-                                                        })}
-                                                    </tr>
-                                                );
-                                            }
-                                            return rows;
-                                        })()}
-                                    </tbody>
-                                </table>
-                            </div>
+                                                                            {currentBlock.name}
+                                                                            {isAltHeld && hoveredCell &&
+                                                                                hoveredCell.row >= i &&
+                                                                                hoveredCell.row < i + rowSpan &&
+                                                                                hoveredCell.col === dayIndex && (
+                                                                                    <div
+                                                                                        className="row-highlight-overlay"
+                                                                                        style={{
+                                                                                            top: `${((hoveredCell.row - i) / rowSpan) * 100}%`,
+                                                                                            height: `${100 / rowSpan}%`
+                                                                                        }}
+                                                                                    />
+                                                                                )}
+                                                                            <button
+                                                                                className="remove-button"
+                                                                                title="Remove Block"
+                                                                                onClick={(e) => {
+                                                                                    e.stopPropagation();
+                                                                                    setPlacedBlocks(prev => {
+                                                                                        const newBlocks = { ...prev };
+                                                                                        Object.keys(newBlocks).forEach(key => {
+                                                                                            if (newBlocks[key]?.id === currentBlock.id) {
+                                                                                                delete newBlocks[key];
+                                                                                            }
+                                                                                        });
+                                                                                        return newBlocks;
+                                                                                    });
+                                                                                }}
+                                                                            >
+                                                                                ×
+                                                                            </button>
+                                                                        </div>
+                                                                    </td>
+                                                                );
+                                                            })}
+                                                        </tr>
+                                                    );
+                                                }
+                                                return rows;
+                                            })()}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            ) : (
+                                    <div className="placeholder">Please save table to see schedule</div>
+                            )}
                         </div>
                     </div>
                 </div>)}
