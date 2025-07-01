@@ -1,4 +1,23 @@
-@import url(../css/font.css);
+@font-face {
+  font-family: 'Poppins Bold';
+  src: url('../../src/static/font/poppins_bold.ttf') format('truetype');
+  font-weight: bold;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Poppins Italic';
+  src: url('../../src/static/font/poppins_italic.ttf') format('truetype');
+  font-weight: normal;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: 'Poppins Regular';
+  src: url('../../src/static/font/poppins_regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
 
 :root {
     --header-height: 4rem;

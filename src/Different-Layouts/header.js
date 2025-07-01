@@ -2,8 +2,8 @@
 
 import React from "react"
 import { useNavigate, useLocation } from "react-router-dom"
-import * as img from "../../img/images.js"
-import "../../css/header.css"
+import * as img from "../static/img/images"
+import "../Different-Layouts/header.css"
 
 function Header() {
     const navigate = useNavigate()
@@ -75,4 +75,4 @@ function Header() {
     )
 }
 
-export default Header
+export default Header;
