@@ -61,6 +61,7 @@ function MySched() {
         setCurrentTable(newTable);
         setIsEditing(true);
         setExpandedIndex(newIndex);
+        setSelectedTableIndex(newIndex);
         setSearchTerm("");
         setIsTableSaved(false);
     }
