@@ -4,6 +4,8 @@ import Header from '../../pages/lvl1/header';
 import * as img from '../../img/images.js';
 
 function MySched() {
+    const [currentTime, setCurrentTime] = useState('');
+    const [timezoneInfo, setTimezoneInfo] = useState({ label: '', offset: 0 });
     const [tables, setTables] = useState([]);
     const [user_search_input, setSearchTerm] = useState("");
     const [isEditing, setIsEditing] = useState(false);
@@ -30,6 +32,35 @@ function MySched() {
     const [dragOverCell, setDragOverCell] = useState(null);
     const [isDraggingVertical, setIsDraggingVertical] = useState(false);
 
+    useEffect(() => {
+        const updateTime = () => {
+            const now = new Date();
+
+            const localFormatted = now.toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+            });
+
+            const tzLabel = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+            const offsetInMinutes = -now.getTimezoneOffset();
+            const offsetHours = offsetInMinutes / 60;
+
+            setCurrentTime(prev => (prev !== localFormatted ? localFormatted : prev));
+            setTimezoneInfo(prev => {
+                if (prev.label !== tzLabel || prev.offset !== offsetHours) {
+                    return { label: tzLabel, offset: offsetHours };
+                }
+                return prev;
+            });
+        };
+
+        updateTime(); // initial
+        const interval = setInterval(updateTime, 1000);
+        return () => clearInterval(interval);
+    }, []);
+
     const isInvalidTimeRange = (table) => {
         const start = table.startHour * 60 + table.startMinute;
         const end = table.endHour * 60 + table.endMinute;
@@ -53,7 +84,7 @@ function MySched() {
             endHour: 18,
             endMinute: 0,
             interval: 30,
-            timezone: 'UTC - 8',
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             is24Hour: false,
             hasBeenSaved: false,
         };
@@ -193,7 +224,8 @@ function MySched() {
                         </div>
                         <div className='action_display' >
                             <span className='table_current time'>
-                                Current Time: [<p className='clock_value'>00:00</p>] [<p className='timezone'>UTC - 8</p>]
+                                Local Time: [<p className='clock_value'>{currentTime}</p>] 
+                                [UTC{timezoneInfo.offset >= 0 ? '+' : ''}{timezoneInfo.offset} - {timezoneInfo.label}]
                             </span>
                             <span className='table_current time'>Current Activity: [<p>NULLLLLL</p>]</span>
                             <button className='edit_table' onClick={() => setIsEditing(prev => !prev)}><img src={isEditing ? img.save : img.edit} alt='toggle_edit'></img></button>
@@ -210,7 +242,33 @@ function MySched() {
                                                 <label>Title:</label>
                                                 <input type="text" value={table.name} onChange={(e) => handleFieldChange(index, 'name', e.target.value)} />
                                                 <label>Timezone:</label>
-                                                <input type="text" value={table.timezone} onChange={(e) => handleFieldChange(index, 'timezone', e.target.value)} />
+                                                    <select
+                                                        className="timezone_select"
+                                                        value={table.timezone}
+                                                        onChange={(e) => handleFieldChange(index, 'timezone', e.target.value)}
+                                                        >
+                                                        {[
+                                                            'Asia/Manila',
+                                                            'Asia/Tokyo',
+                                                            'Asia/Shanghai',
+                                                            'Asia/Dubai',
+                                                            'Europe/London',
+                                                            'Europe/Paris',
+                                                            'Europe/Berlin',
+                                                            'America/New_York',
+                                                            'America/Chicago',
+                                                            'America/Los_Angeles',
+                                                            'America/Sao_Paulo',
+                                                            'Australia/Sydney',
+                                                            'Australia/Perth',
+                                                            'Africa/Johannesburg',
+                                                            'Pacific/Auckland',
+                                                        ].map((tz) => (
+                                                        <option key={tz} value={tz}>
+                                                        {tz}
+                                                        </option>
+                                                        ))}
+                                                    </select>
                                                 <label>Starting Time:</label>
                                                 <div className="start_time_selecter">
                                                     <TimePicker
