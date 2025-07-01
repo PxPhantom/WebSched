@@ -1,10 +1,10 @@
 import Header from './header.js';
+import '../../css/settings.css';
 
 function Settings() {
     return (
-        <div>
+        <div className='settings-page'>
             <Header />
-            <h1>Test settings</h1>
         </div>
     );
 }

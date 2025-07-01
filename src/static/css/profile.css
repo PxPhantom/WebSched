@@ -1,0 +1,46 @@
+.profile-page {
+    display: flex;
+    flex-direction: column;
+    height: 49.9vw;
+}
+
+.profile-box {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 44.9vw;
+}
+
+.profile-title {
+    display: flex;
+    flex-direction: column;
+    height: 40vw;
+    width: 90vw;
+    background: linear-gradient(-100deg, #13072E, #3D1794);
+    border-radius: 2vw;
+}
+
+.profile-title h1 {
+    display: flex;
+    margin: 1vw 0vw 0vw 2vw;
+    width: fit-content;
+    font-size: 3vw;
+    color: white;
+}
+
+.profile-title p {
+    display: flex;
+    width: fit-content;
+    margin: 0.2vw 0vw 1vw 2vw;
+    color: white;
+    font-size: 20px;
+}
+
+.profile-divider {
+    width: 100%;
+    height: 1px;
+    background: #fff;
+    margin-top: 0vw;
+    margin-bottom: 0vw;
+    align-self: flex-start;
+}
