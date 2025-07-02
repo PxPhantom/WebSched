@@ -1,0 +1,57 @@
+{
+  "sample_timetable_create": {
+    "table_name": "My Weekly Schedule",
+    "timezone": "Asia/Manila",
+    "start_time": "06:30",
+    "end_time": "18:00",
+    "interval_minutes": 30,
+    "is_24_hour": false,
+    "blocks": [
+      {
+        "title": "Mathematics",
+        "color": "#ff6b6b",
+        "start_time": "08:00",
+        "end_time": "09:30",
+        "day_of_week": 1
+      },
+      {
+        "title": "Physics",
+        "color": "#4ecdc4",
+        "start_time": "10:00",
+        "end_time": "11:30",
+        "day_of_week": 1
+      },
+      {
+        "title": "Chemistry",
+        "color": "#45b7d1",
+        "start_time": "13:00",
+        "end_time": "14:30",
+        "day_of_week": 2
+      },
+      {
+        "title": "Biology",
+        "color": "#96ceb4",
+        "start_time": "15:00",
+        "end_time": "16:30",
+        "day_of_week": 3
+      }
+    ]
+  },
+  "sample_timetable_update": {
+    "table_name": "Updated Schedule",
+    "timezone": "America/New_York",
+    "start_time": "07:00",
+    "end_time": "19:00",
+    "interval_minutes": 60,
+    "is_24_hour": true,
+    "blocks": [
+      {
+        "title": "Morning Meeting",
+        "color": "#feca57",
+        "start_time": "09:00",
+        "end_time": "10:00",
+        "day_of_week": 1
+      }
+    ]
+  }
+}
