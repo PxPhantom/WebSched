@@ -1,10 +1,10 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, useCallback } from "react"
 import "../../css/mysched.css"
 import Header from "../../pages/lvl1/header"
 import * as img from "../../img/images.js"
-import { timetableAPI } from "./api-utils.js"
+import { timetableAPI } from "./api-utils-fixed-robust.js"
 
 function MySched() {
     const [currentTime, setCurrentTime] = useState("")
@@ -37,12 +37,7 @@ function MySched() {
     const [isLoading, setIsLoading] = useState(false)
     const [saveStatus, setSaveStatus] = useState("")
 
-    // Load timetables from backend on component mount
-    useEffect(() => {
-        loadTimetablesFromBackend()
-    }, [])
-
-    const loadTimetablesFromBackend = async () => {
+    const loadTimetablesFromBackend = useCallback(async () => {
         try {
             setIsLoading(true)
             const backendTimetables = await timetableAPI.getAllTimetables()
@@ -64,7 +59,12 @@ function MySched() {
         } finally {
             setIsLoading(false)
         }
-    }
+    }, [])
+
+    // Load timetables from backend on component mount
+    useEffect(() => {
+        loadTimetablesFromBackend()
+    }, [loadTimetablesFromBackend])
 
     const loadTimetableData = async (timetableId, tableIndex) => {
         try {
@@ -106,13 +106,35 @@ function MySched() {
 
             const table = tables[tableIndex]
 
+            // DEBUG: Log what we're about to save
+            console.log("🚀 === SAVE OPERATION STARTING ===")
+            console.log("🚀 Table to save:", table)
+            console.log("🚀 Placed blocks to save:", placedBlocks)
+            console.log("🚀 Number of placed blocks:", Object.keys(placedBlocks).length)
+
+            // Ensure table has all required properties
+            const safeTable = {
+                ...table,
+                startHour: table.startHour !== undefined ? table.startHour : 6,
+                startMinute: table.startMinute !== undefined ? table.startMinute : 0,
+                endHour: table.endHour !== undefined ? table.endHour : 18,
+                endMinute: table.endMinute !== undefined ? table.endMinute : 0,
+                interval: table.interval || 30,
+                timezone: table.timezone || "UTC",
+                is24Hour: table.is24Hour || false,
+            }
+
+            console.log("🚀 Safe table:", safeTable)
+
             let savedTable
             if (table.id) {
                 // Update existing timetable
-                savedTable = await timetableAPI.updateTimetable(table.id, table, placedBlocks)
+                console.log("🚀 Updating existing timetable with ID:", table.id)
+                savedTable = await timetableAPI.updateTimetable(table.id, safeTable, placedBlocks)
             } else {
                 // Create new timetable
-                savedTable = await timetableAPI.createTimetable(table, placedBlocks)
+                console.log("🚀 Creating new timetable")
+                savedTable = await timetableAPI.createTimetable(safeTable, placedBlocks)
             }
 
             // Update the table with the backend ID
@@ -122,11 +144,12 @@ function MySched() {
                 return updated
             })
 
+            console.log("🚀 Save operation completed successfully")
             setSaveStatus("Saved successfully!")
             setTimeout(() => setSaveStatus(""), 3000)
         } catch (error) {
-            console.error("Failed to save timetable:", error)
-            setSaveStatus("Failed to save timetable")
+            console.error("❌ Failed to save timetable:", error)
+            setSaveStatus(`Failed to save: ${error.message}`)
             setTimeout(() => setSaveStatus(""), 5000)
         } finally {
             setIsLoading(false)
@@ -208,7 +231,7 @@ function MySched() {
     function Button() {
         const newIndex = tables.length
         const newTable = {
-            name: `TitleMMMMMMMMMMMMMMMM ${newIndex}`,
+            name: `Schedule ${newIndex + 1}`,
             startHour: 6,
             startMinute: 30,
             endHour: 18,
@@ -249,7 +272,7 @@ function MySched() {
             return updated
         })
 
-        // Update currentTable if it's the selected table - FIX FOR TIME PICKER
+        // Update currentTable if it's the selected table
         if (index === selectedTableIndex) {
             setCurrentTable((prev) => ({ ...prev, [field]: value }))
         }
@@ -380,11 +403,32 @@ function MySched() {
                         padding: "10px",
                         borderRadius: "5px",
                         zIndex: 1000,
+                        maxWidth: "300px",
+                        wordWrap: "break-word",
                     }}
                 >
                     {saveStatus}
                 </div>
             )}
+
+            {/* Debug info */}
+            <div
+                style={{
+                    position: "fixed",
+                    bottom: "10px",
+                    right: "10px",
+                    background: "#333",
+                    color: "white",
+                    padding: "10px",
+                    borderRadius: "5px",
+                    fontSize: "12px",
+                    zIndex: 1000,
+                }}
+            >
+                <div>Placed Blocks: {Object.keys(placedBlocks).length}</div>
+                <div>Available Blocks: {blocks.length}</div>
+                <div>Selected Table: {selectedTableIndex !== null ? tables[selectedTableIndex]?.name : "None"}</div>
+            </div>
 
             {/*Empty*/}
             <div className="mysched_page_container">
@@ -529,8 +573,10 @@ function MySched() {
                                                             }
                                                             onClick={() => {
                                                                 if (!newBlockName.trim()) return
-                                                                const blockId = `${tables.indexOf(currentTable)}-${currentTable?.name || "table"}-draggable_block_${blocks.length}`
-                                                                setBlocks([...blocks, { name: newBlockName, color: newBlockColor, id: blockId }])
+                                                                const blockId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+                                                                const newBlock = { name: newBlockName, color: newBlockColor, id: blockId }
+                                                                console.log("🧩 Adding new block:", newBlock)
+                                                                setBlocks([...blocks, newBlock])
                                                                 setNewBlockName("")
                                                             }}
                                                         >
@@ -639,7 +685,6 @@ function MySched() {
                                                         {table.hasBeenSaved && (
                                                             <button
                                                                 onClick={async () => {
-                                                                    // Use window.confirm to avoid ESLint warning
                                                                     const shouldDelete = window.confirm(
                                                                         `Are you sure you want to delete "${table.name}"? This action cannot be undone.`,
                                                                     )
@@ -743,13 +788,35 @@ function MySched() {
                                                                                                     id: activeClickBlock.id,
                                                                                                 }
                                                                                             }
+                                                                                            console.log("🧩 Placing blocks:", updates)
                                                                                             setPlacedBlocks((prev) => ({ ...prev, ...updates }))
                                                                                             setIsDraggingVertical(false)
                                                                                             setDragStartCell(null)
                                                                                             setDragOverCell(null)
                                                                                         }
                                                                                     }}
+                                                                                    onClick={() => {
+                                                                                        if (activeClickBlock) {
+                                                                                            const updates = {}
+                                                                                            updates[cellKey] = {
+                                                                                                ...activeClickBlock,
+                                                                                                id: activeClickBlock.id,
+                                                                                            }
+                                                                                            console.log("🧩 Clicking to place block:", updates)
+                                                                                            setPlacedBlocks((prev) => ({ ...prev, ...updates }))
+                                                                                        }
+                                                                                    }}
                                                                                     onDragOver={(e) => e.preventDefault()}
+                                                                                    onDrop={(e) => {
+                                                                                        const rawData = e.dataTransfer.getData("block")
+                                                                                        if (!rawData) return
+                                                                                        const block = JSON.parse(rawData)
+                                                                                        console.log("🧩 Dropping block:", block)
+                                                                                        setPlacedBlocks((prev) => ({
+                                                                                            ...prev,
+                                                                                            [cellKey]: block,
+                                                                                        }))
+                                                                                    }}
                                                                                     style={{ cursor: activeClickBlock ? "pointer" : "default" }}
                                                                                 />
                                                                             )
@@ -777,7 +844,6 @@ function MySched() {
                                                                                     const rowOffset = Math.floor(offsetY / perRowHeight)
                                                                                     const actualRowIndex = i + rowOffset
                                                                                     updateHoveredCell(actualRowIndex, dayIndex)
-                                                                                    /*console.log(`Hovering cell: row=${actualRowIndex}, col=${dayIndex}`);*/
                                                                                 }}
                                                                                 onClick={(e) => {
                                                                                     const cell = e.currentTarget
@@ -809,18 +875,6 @@ function MySched() {
                                                                                     setHighlightedCell({ row: actualRowIndex, col: dayIndex })
 
                                                                                     console.log(`Right-clicked cell: row=${actualRowIndex}, col=${dayIndex}`)
-                                                                                }}
-                                                                                onDrop={(e) => {
-                                                                                    const rawData = e.dataTransfer.getData("block")
-                                                                                    if (!rawData) return
-                                                                                    const block = JSON.parse(rawData)
-                                                                                    const blockId = `${tables.indexOf(currentTable)}-${currentTable?.name || "table"}-draggable_block_${Date.now()}`
-                                                                                    block.id = block.id || blockId
-
-                                                                                    setPlacedBlocks((prev) => ({
-                                                                                        ...prev,
-                                                                                        [cellKey]: block,
-                                                                                    }))
                                                                                 }}
                                                                             >
                                                                                 <div
