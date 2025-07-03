@@ -1,5 +1,5 @@
 // API utility functions for communicating with Django backend - ROBUST VERSION
-const API_BASE_URL = "http://kriano314.pythonanywhere.com/api"
+const API_BASE_URL = "https://kriano314.pythonanywhere.com/api"
 
 // Helper function to convert frontend time format to backend format
 const convertTimeToBackend = (hour, minute) => {
