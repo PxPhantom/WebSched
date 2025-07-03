@@ -27,12 +27,18 @@ class Timetable(models.Model):
         ('Africa/Johannesburg', 'Africa/Johannesburg'),
         ('Pacific/Auckland', 'Pacific/Auckland'),
     ]
+    TIMEINTERVAL_CHOICES = [
+        (15),
+        (30),
+        (45),
+        (60),
+    ]
     
     table_name = models.CharField(max_length=255, unique=True)
     timezone = models.CharField(max_length=50, choices=TIMEZONE_CHOICES, default='Asia/Manila')
     start_time = models.TimeField(help_text="Start time of the timetable (HH:MM)")
     end_time = models.TimeField(help_text="End time of the timetable (HH:MM)")
-    interval_minutes = models.PositiveIntegerField(default=30, help_text="Time interval in minutes")
+    interval_minutes = models.PositiveIntegerField(default=30, help_text="Time interval in minutes", choices=TIMEINTERVAL_CHOICES)
     is_24_hour = models.BooleanField(default=False, help_text="Use 24-hour format")
     
     # Timestamps

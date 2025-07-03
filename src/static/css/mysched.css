@@ -313,7 +313,6 @@ body {
     font-size: 0.875rem;
     font-weight: 600;
     color: white;
-    background: transparent;
     border: none;
     text-align: left;
     cursor: pointer;
@@ -333,9 +332,32 @@ body {
     cursor: not-allowed;
 }
 
+.table_name_del {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.inactive_table_button,
+.active_table_button {
+    background: transparent;
+    width: 90%;
+    padding: 10px;
+    text-align: center;
+}
+
 .active_table_button {
     background-color: #6d28d9 !important;
-    border-right: none;
+}
+
+.delete_table {
+    display: flex;
+    background-color: red;
+    width: 10%;
+    padding: 10px;
+    text-align: center;
+    justify-content: center;
+    align-items: center;
 }
 
 /* Accordion Tables */
@@ -371,7 +393,7 @@ body {
 }
 
 .table_accordion_content>input,
-.time_select {
+.time_select, .interval_select {
     padding: 0.5rem;
     font-size: 0.875rem;
     color: white;
@@ -391,7 +413,7 @@ body {
     border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 0.375rem;
 }
-.timezone_select option{
+.timezone_select option, .interval_select option{
     background-color: #0f172a;
 }
 .table_accordion_content>input:focus,

@@ -368,6 +368,28 @@ function MySched() {
             </>
         )
     }
+    function TimeInterval({ label, selectedInterval, onIntervalChange }) {
+        const intervals = [15, 30, 60, 120]; // The available intervals in minutes
+
+        return (
+            <>
+                <label>{label}</label>
+                <div className="interval_selecter">
+                    <select
+                        className="interval_select"
+                        value={selectedInterval}
+                        onChange={(e) => onIntervalChange(Number.parseInt(e.target.value, 10))}
+                    >
+                        {intervals.map((interval) => (
+                            <option key={interval} value={interval}>
+                                {interval} {interval === 1 ? 'minute' : 'minutes'}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            </>
+        );
+    }
 
     return (
         <div className="mysched_page">
@@ -474,16 +496,19 @@ function MySched() {
                                 <div className="table_list_container">
                                     {filteredTables.map((table, index) => (
                                         <div className="table_list_item" key={index} title={table.name}>
-                                            <button
-                                                id={`table-${index}`}
-                                                onClick={() => TableClick(index)}
-                                                disabled={isEditing}
-                                                title={isEditing ? "Finish editing first" : ""}
-                                                className={selectedTableIndex === index ? "active_table_button" : ""}
-                                            >
-                                                {" "}
-                                                {table.name}{" "}
-                                            </button>
+                                            <div className="table_name_del">
+                                                <button
+                                                    id={`table-${index}`}
+                                                    onClick={() => TableClick(index)}
+                                                    disabled={isEditing}
+                                                    title={isEditing ? "Finish editing first" : ""}
+                                                    className={selectedTableIndex === index ? "active_table_button" : "inactive_table_button"}
+                                                >
+                                                    {" "}
+                                                    {table.name}{" "}
+                                                </button>
+                                                <button className="delete_table">X</button>
+                                            </div>
                                             {isEditing && expandedIndex === index && (
                                                 <div className="table_accordion_content">
                                                     <label>Title:</label>
@@ -540,6 +565,13 @@ function MySched() {
                                                             onHourChange={(h) => handleFieldChange(index, "endHour", h)}
                                                             onMinuteChange={(m) => handleFieldChange(index, "endMinute", m)}
                                                             onPeriodChange={(h) => handleFieldChange(index, "endHour", h)}
+                                                        />
+                                                    </div>
+                                                    <label>Select Time Interval</label>
+                                                    <div className="interval_time_picker">
+                                                        <TimeInterval
+                                                            selectedInterval={table.interval}
+                                                            onIntervalChange={(newInterval) => handleFieldChange(index, "interval", newInterval)}
                                                         />
                                                     </div>
                                                     <label>24-Hour Format:</label>
@@ -788,7 +820,7 @@ function MySched() {
                                                                                                     id: activeClickBlock.id,
                                                                                                 }
                                                                                             }
-                                                                                            console.log("🧩 Placing blocks:", updates)
+                                                                                            console.log("🧩 Release:", updates)
                                                                                             setPlacedBlocks((prev) => ({ ...prev, ...updates }))
                                                                                             setIsDraggingVertical(false)
                                                                                             setDragStartCell(null)
@@ -802,7 +834,7 @@ function MySched() {
                                                                                                 ...activeClickBlock,
                                                                                                 id: activeClickBlock.id,
                                                                                             }
-                                                                                            console.log("🧩 Clicking to place block:", updates)
+                                                                                            console.log("🧩 Coming in Hot:", updates)
                                                                                             setPlacedBlocks((prev) => ({ ...prev, ...updates }))
                                                                                         }
                                                                                     }}
