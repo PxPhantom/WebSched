@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-_n4ud7lw++k1d-#7gr1s_f%k-431!bi-%sn)*@mw=pmi6+p&1w
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['KRiano314.pythonanywhere.com']
 
 
 # Application definition
@@ -145,6 +145,7 @@ CORS_ALLOWED_ORIGINS = [
     "http://127.0.0.1:3001",  # Added your frontend port
     "http://localhost:8080",
     "http://127.0.0.1:8080",
+    "https://webschedtesting.pages.dev"     
 ]
 
 # Allow all origins during development (less secure but easier for testing)

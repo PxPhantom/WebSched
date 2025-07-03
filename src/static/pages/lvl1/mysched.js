@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react"
 import "../../css/mysched.css"
 import Header from "../../pages/lvl1/header"
 import * as img from "../../img/images.js"
-import { timetableAPI } from "./api-utils-fixed-robust.js"
+import { timetableAPI } from "./api-utils.js"
 
 function MySched() {
     const [currentTime, setCurrentTime] = useState("")
