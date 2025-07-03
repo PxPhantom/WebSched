@@ -341,7 +341,7 @@ body {
 .inactive_table_button,
 .active_table_button {
     background: transparent;
-    width: 90%;
+    width: 100%;
     padding: 10px;
     text-align: center;
 }
@@ -352,14 +352,18 @@ body {
 
 .delete_table {
     display: flex;
-    background-color: red;
-    width: 10%;
+    background-color: #6d28d9;
+    width: 20%;
     padding: 10px;
     text-align: center;
     justify-content: center;
     align-items: center;
 }
-
+.delete_table:hover {
+    background-color: rgb(220, 53, 69) !important;
+    color: white !important;
+    cursor: pointer;
+}
 /* Accordion Tables */
 .table_accordion_content {
     display: flex;

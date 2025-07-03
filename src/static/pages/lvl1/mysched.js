@@ -369,7 +369,7 @@ function MySched() {
         )
     }
     function TimeInterval({ label, selectedInterval, onIntervalChange }) {
-        const intervals = [15, 30, 60, 120]; // The available intervals in minutes
+        const intervals = [15, 30, 60, 120];
 
         return (
             <>
@@ -390,7 +390,11 @@ function MySched() {
             </>
         );
     }
-
+    function DeleteTable() {
+        return(
+            alert("Delete Table")
+        );
+    }
     return (
         <div className="mysched_page">
             <Header />
@@ -507,7 +511,7 @@ function MySched() {
                                                     {" "}
                                                     {table.name}{" "}
                                                 </button>
-                                                <button className="delete_table">X</button>
+                                                <button className="delete_table" onClick={DeleteTable} disabled={isEditing} >X</button>
                                             </div>
                                             {isEditing && expandedIndex === index && (
                                                 <div className="table_accordion_content">
@@ -666,7 +670,6 @@ function MySched() {
                                                                             {block.name}
                                                                         </span>
                                                                     )}
-
                                                                     <label className="draggable_multi-select">
                                                                         <input
                                                                             type="checkbox"
