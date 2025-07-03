@@ -2,5 +2,6 @@
     "editor.formatOnSave": true,
     "files.autoSaveWhenNoErrors": true,
     "files.autoSaveWorkspaceFilesOnly": true,
-    "notebook.formatOnSave.enabled": true
+    "notebook.formatOnSave.enabled": true,
+    "python.pythonPath": "C:/Users/A-225/AppData/Local/Programs/Python/Python311/python.exe"
 }
