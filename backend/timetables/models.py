@@ -28,10 +28,10 @@ class Timetable(models.Model):
         ('Pacific/Auckland', 'Pacific/Auckland'),
     ]
     TIMEINTERVAL_CHOICES = [
-        (15),
-        (30),
-        (45),
-        (60),
+        (5, "5 minutes"),
+        (10, "10 minutes"),
+        (15, "15 minutes"),
+        (30, "30 minutes"),
     ]
     
     table_name = models.CharField(max_length=255, unique=True)
