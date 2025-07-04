@@ -1,4 +1,4 @@
-import Header from './header.js';
+import Header from './header.jsx';
 import '../../css/settings.css';
 
 function Settings() {

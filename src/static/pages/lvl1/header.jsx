@@ -21,7 +21,7 @@ function Header() {
         { path: "/MySched", label: "MySchedule" },
         { path: "/Settings", label: "Settings" },
         { path: "/Profile", label: "Profile" },
-        { path: "/login_register", label: "Login/Register", isTemporary: true },
+        { path: "/login", label: "Login/Register", isTemporary: true },
     ]
 
     const handleNavigation = (path) => {

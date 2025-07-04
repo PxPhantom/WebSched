@@ -1,16 +1,13 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
-import Routing from '../src/static/pages/lvl1/routing'; /*./Different-Layouts/routing*/
+import Routing from './static/pages/lvl1/routing'; /*./Different-Layouts/routing*/
 import reportWebVitals from './reportWebVitals';
-import { BrowserRouter } from 'react-router-dom';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>
-    <BrowserRouter>
-      <Routing />
-    </BrowserRouter>
+    <Routing />
   </React.StrictMode>
 );
 

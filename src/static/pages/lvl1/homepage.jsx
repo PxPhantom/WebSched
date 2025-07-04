@@ -1,7 +1,7 @@
 import '../../css/homepage.css';
 import * as img from '../../img/images.js';
 import { useNavigate } from "react-router-dom";
-import Header from './header.js';
+import Header from './header.jsx';
 
 function HomePage() {
   const navigate = useNavigate();

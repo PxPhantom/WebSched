@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react"
 import "../../css/mysched.css"
-import Header from "../../pages/lvl1/header"
+import Header from "./header.jsx"
 import * as img from "../../img/images.js"
 import { timetableAPI } from "./api-utils.js"
 
@@ -391,7 +391,7 @@ function MySched() {
         );
     }
     function DeleteTable() {
-        return(
+        return (
             alert("Delete Table")
         );
     }

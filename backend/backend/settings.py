@@ -167,7 +167,8 @@ CORS_ALLOWED_ORIGINS = [
     "http://127.0.0.1:3001",  # Added your frontend port
     "http://localhost:8080",
     "http://127.0.0.1:8080",
-    "https://webschedtesting.pages.dev"     
+    "https://webschedtesting.pages.dev",
+    "http://localhost:5173"
 ]
 
 # Allow all origins during development (less secure but easier for testing)

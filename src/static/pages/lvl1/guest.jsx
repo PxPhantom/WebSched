@@ -1,4 +1,4 @@
-import Header from '../lvl1/header';
+import Header from './header.jsx';
 import '../../css/guest.css';
 import * as img from '../../img/images.js';
 function Guest() {

@@ -1,6 +1,6 @@
 "use client"
 
-import Header from "./header.js"
+import Header from "./header.jsx"
 import "../../css/profile.css"
 
 function Profile() {
