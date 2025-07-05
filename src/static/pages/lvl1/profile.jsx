@@ -1,19 +1,24 @@
 "use client"
 
-import Header from "./header.jsx"
-import "../../css/profile.css"
+import React from "react";
+import { useNavigate } from "react-router-dom";
+import Header from "./header.jsx";
+import "../../css/profile.css";
 
 function Profile() {
+  const navigate = useNavigate(); // used to redirect user
+
   const handleSave = (field) => {
     // Handle save logic for each field
-    console.log(`Saving ${field}`)
-  }
+    console.log(`Saving ${field}`);
+    // Optional: Add success message logic here
+  };
 
   const handleLogout = () => {
-    // Handle logout logic
-    console.log("Logging out...")
-    // You can add navigation logic here
-  }
+    // Clear local storage and redirect to /logout
+    localStorage.clear();
+    navigate("/logout");
+  };
 
   return (
     <div className="profile-page">
@@ -120,7 +125,7 @@ function Profile() {
         </div>
       </div>
     </div>
-  )
+  );
 }
 
-export default Profile
+export default Profile;
