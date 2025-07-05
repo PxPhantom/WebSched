@@ -10,14 +10,16 @@ import Settings from './settings';
 import NotFound from './NotFound';
 import ProtectedRoute from "../../components/ProtectedRoute";
 
+// Clears localStorage and redirects to login
 function Logout() {
-  localStorage.clear()
-  return <Navigate to="/login" />
+  localStorage.clear();
+  return <Navigate to="/login" replace />;
 }
 
+// Also clears localStorage if user navigates to /register after being logged in
 function RegisterAndLogout() {
-  localStorage.clear()
-  return <Register />
+  localStorage.clear();
+  return <Register />;
 }
 
 function Routing() {
@@ -31,7 +33,8 @@ function Routing() {
         <Route path="/register" element={<RegisterAndLogout />} />
         <Route path="/login" element={<Login />} />
         <Route path="/forgotPass" element={<ForgotPass />} />
-        <Route path='*' element={<NotFound />} />
+        <Route path="/logout" element={<Logout />} /> {/* <-- ADDED THIS LINE */}
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   );
