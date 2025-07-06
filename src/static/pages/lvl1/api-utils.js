@@ -1,5 +1,5 @@
 // API utility functions for communicating with Django backend - ROBUST VERSION WITH JWT AUTH
-import { ACCESS_TOKEN, REFRESH_TOKEN } from '../../constant' // Adjust path as needed
+import { ACCESS_TOKEN, REFRESH_TOKEN } from '../../constant'
 
 const API_BASE_URL = "https://kriano314.pythonanywhere.com/api"
 
