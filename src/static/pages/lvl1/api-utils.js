@@ -1,9 +1,11 @@
 // API utility functions for communicating with Django backend - ROBUST VERSION WITH JWT AUTH
+import { ACCESS_TOKEN, REFRESH_TOKEN } from '../constant' // Adjust path as needed
+
 const API_BASE_URL = "https://kriano314.pythonanywhere.com/api"
 
 // Helper function to get JWT token from localStorage
 const getAuthToken = () => {
-    return localStorage.getItem('access_token')
+    return localStorage.getItem(ACCESS_TOKEN) // Uses 'access'
 }
 
 // Helper function to get auth headers
@@ -12,17 +14,17 @@ const getAuthHeaders = () => {
     const headers = {
         'Content-Type': 'application/json',
     }
-
+    
     if (token) {
         headers['Authorization'] = `Bearer ${token}`
     }
-
+    
     return headers
 }
 
 // Helper function to handle token refresh
 const refreshToken = async () => {
-    const refreshToken = localStorage.getItem('refresh_token')
+    const refreshToken = localStorage.getItem(REFRESH_TOKEN) // Uses 'refresh'
     if (!refreshToken) {
         throw new Error('No refresh token available')
     }
@@ -40,13 +42,13 @@ const refreshToken = async () => {
 
         if (response.ok) {
             const data = await response.json()
-            localStorage.setItem('access_token', data.access)
+            localStorage.setItem(ACCESS_TOKEN, data.access) // Uses 'access'
             return data.access
         } else {
             // Refresh token is invalid, redirect to login
-            localStorage.removeItem('access_token')
-            localStorage.removeItem('refresh_token')
-            window.location.href = '/login' // Adjust this path as needed
+            localStorage.removeItem(ACCESS_TOKEN) // Uses 'access'
+            localStorage.removeItem(REFRESH_TOKEN) // Uses 'refresh'
+            window.location.href = '/login'
             throw new Error('Session expired')
         }
     } catch (error) {
@@ -58,7 +60,7 @@ const refreshToken = async () => {
 // Enhanced fetch function with automatic token refresh
 const authenticatedFetch = async (url, options = {}) => {
     const headers = getAuthHeaders()
-
+    
     let response = await fetch(url, {
         ...options,
         headers: {
