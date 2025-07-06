@@ -4,6 +4,7 @@ import React from "react"
 import { useNavigate, useLocation } from "react-router-dom"
 import * as img from "../../img/images.js"
 import "../../css/header.css"
+import '../../css/font.css';
 
 function Header() {
     const navigate = useNavigate()

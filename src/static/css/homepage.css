@@ -1,99 +1,159 @@
-html, body {
-    background-color: #13072E;
-}
-/*HomePage*/
+/* Background and layout */
 .home_page {
-    display: flex;
-    flex-direction: column;
-}
-/*Main Content*/
-.homepage_content_container {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 93.3vh;
-    width: 100vw;
-}
-.greeting_card_container {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    margin: 0vw 0vw 0vw 0vw;
-    height: 40vw;
-    width: 96vw;
-    background: linear-gradient(135deg, #13072E, #3D1794);
-    outline: .26vw solid rgba(255, 255, 255, 0.85);
-    border-radius: 2vw;
-}
-.greeting_container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: 50vw;
-    height: 40vw;
-}
-.user_greeting {
-    margin: 1.5vw;
-    display: flex;
-    flex-direction: row;
-    font-size: 3vw;
-    font-weight: 700;
-}
-.user_name {
-    padding: 0vw 0vw 0vw 1vw;
-}
-.timetable_img {
-    width: 45vw;
-    height: 25vw;
-    border-radius: 2vw;
-    outline: .26vw solid #FFFF;
-}
-.greeting_text {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    margin: 0vw 0vw 0vw 3vw;
-}
-.greeting_container span, .greeting_container p {
-    margin: 0;
-    color: #FFFF;
-}
-.greeting_text h1 {
-    all: unset;
-    margin: 0vw 0vw 2vw 0vw;
-    height: 10vw;
-    width: 30vw;
-    font-size: 4vw;
-    font-weight: 700;
-    color: rgb(255, 255, 255);
-    text-align: center;
-}
-.greeting_text span {
-    height: 13vw;
-    font-size: 1.2vw;
-    width: 32vw;
-    text-align: justify;
-    color: rgb(255, 255, 255);
+  background: linear-gradient(135deg, #0f172a, #1e1b4b, #0f172a);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  position: relative;
+  overflow: hidden;
 }
 
-.create_sched_btn {
-    display: flex;
-    justify-content: flex-start;
-    align-items: center;
-    margin: 3vw 0vw 0vw 0vw;
-    width: 15vw;
-    height: 3vw;
-    font-size: 1.5vw;
-    font-weight: 700;
-    color: black;
-    background-color: rgb(255, 255, 255);
-    border: none;
-    border-radius: .5vw;
-    cursor: pointer;
+/* Glowing blobs */
+.home_page::before,
+.home_page::after {
+  content: "";
+  position: absolute;
+  width: 400px;
+  height: 400px;
+  border-radius: 50%;
+  filter: blur(60px);
+  z-index: 0;
 }
+
+.home_page::before {
+  top: 25%;
+  left: 20%;
+  background: rgba(147, 51, 234, 0.2);
+  animation: float 6s ease-in-out infinite;
+}
+
+.home_page::after {
+  bottom: 20%;
+  right: 20%;
+  background: rgba(59, 130, 246, 0.2);
+}
+/* Container for all content */
+.homepage_content_container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4vw;
+  flex: 1;
+  position: relative;
+  z-index: 1;
+}
+
+/* Card Layout */
+.greeting_card_container {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(20px);
+  border-radius: 2rem;
+  padding: 3rem;
+  width: 100%;
+  max-width: 1500px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  gap: 3rem;
+  min-height: 70vh;
+}
+
+/* Text Section */
+.greeting_text {
+  flex: 1.2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2rem;
+  color: white;
+}
+
+.user_greeting {
+  display: flex;
+  align-items: baseline;
+  font-size: 2rem;
+  font-weight: 500;
+  gap: 0.5rem;
+  color: #e0e7ff;
+}
+
+.welcome_text {
+    font-size: 3rem;
+    font-weight: 700;
+    color: #c084fc;
+}
+
+.user_name {
+    margin-left: .5vw;
+    font-size: 3rem;
+  font-weight: 700;
+  color: white;
+}
+
+.greeting_text h1 {
+  font-size: 4rem;
+  font-weight: 800;
+  line-height: 1.2;
+  margin: 0;
+  background: linear-gradient(135deg, #ffffff, #a855f7);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.greeting_description {
+  font-size: 1.4rem;
+  line-height: 1.8;
+  max-width: 720px;
+  color: #d1d5db;
+}
+
+/* CTA Button */
+.create_sched_btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1rem 2rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  background: linear-gradient(135deg, #7c3aed, #2563eb);
+  color: white;
+  border: none;
+  border-radius: 0.75rem;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.create_sched_btn:hover {
+  background: linear-gradient(135deg, #6d28d9, #1d4ed8);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px -3px rgba(124, 58, 237, 0.3);
+}
+
 .create_sched_btn img {
-    display: flex;
-    margin: 0vw 0vw 0vw 2vw;
-    width: 2vw;
-    height: 2vw;
+  width: 1.8rem;
+  height: 1.8rem;
+}
+
+/* Image */
+.greeting_image_container {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+}
+
+.timetable_img {
+  width: 100%;
+  max-width: 650px;
+  height: auto;
+  border-radius: 1.5rem;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.35);
 }

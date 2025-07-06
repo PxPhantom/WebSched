@@ -5,6 +5,7 @@ import plus from '../img/plus.png';
 import search from '../img/search.png';
 import save from '../img/save.png';
 import edit from '../img/edit.png';
+import create from '../img/create_table.png';
 export {
     error,
     logo,
@@ -12,5 +13,6 @@ export {
     plus,
     search,
     save,
-    edit
+    edit,
+    create,
 };

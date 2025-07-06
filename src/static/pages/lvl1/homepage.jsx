@@ -1,41 +1,40 @@
 import '../../css/homepage.css';
+import '../../css/font.css';
 import * as img from '../../img/images.js';
 import { useNavigate } from "react-router-dom";
 import Header from './header.jsx';
 
 function HomePage() {
   const navigate = useNavigate();
+  const username = localStorage.getItem("username") || "Guest";
+
   return (
     <div className='home_page'>
       <Header />
       <div className='homepage_content_container'>
         <div className='greeting_card_container'>
-          <div className='greeting_container'>
-            <div className='user_greeting'>
-              <span className='welcome_text'>Welcome Back!</span>
-              <p className='user_name'>[Username]</p>
-            </div>
-            <img className='timetable_img' src={img.error} alt="Schedule error illustration" />
-          </div>
           <div className='greeting_text'>
+            <div className="user_greeting">
+              <span className="welcome_text">Welcome back,</span>
+              <p className="user_name">{username}</p>
+            </div>
             <h1>Schedule Your Future</h1>
-            <span>
-              Change Description. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
-              eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam,
-              quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis
-              aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla
-              pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia
-              deserunt mollit anim id est laborum.
-            </span>
+            <p className='greeting_description'>
+              Plan smarter, not harder. Our system empowers you to manage time efficiently with clean visual tools and intuitive scheduling blocks.
+            </p>
             <button onClick={() => navigate("./MySched")} className='create_sched_btn'>
               See Schedule
               <img src={img.arrow} alt="Arrow icon" />
             </button>
           </div>
+
+          <div className='greeting_image_container'>
+            <img className='timetable_img' src={img.create} alt="Schedule illustration" />
+          </div>
         </div>
       </div>
     </div>
   );
-}
+} 
 
 export default HomePage;
