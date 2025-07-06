@@ -1,5 +1,94 @@
-// API utility functions for communicating with Django backend - ROBUST VERSION
+// API utility functions for communicating with Django backend - ROBUST VERSION WITH JWT AUTH
 const API_BASE_URL = "https://kriano314.pythonanywhere.com/api"
+
+// Helper function to get JWT token from localStorage
+const getAuthToken = () => {
+    return localStorage.getItem('access_token')
+}
+
+// Helper function to get auth headers
+const getAuthHeaders = () => {
+    const token = getAuthToken()
+    const headers = {
+        'Content-Type': 'application/json',
+    }
+
+    if (token) {
+        headers['Authorization'] = `Bearer ${token}`
+    }
+
+    return headers
+}
+
+// Helper function to handle token refresh
+const refreshToken = async () => {
+    const refreshToken = localStorage.getItem('refresh_token')
+    if (!refreshToken) {
+        throw new Error('No refresh token available')
+    }
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/token/refresh/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                refresh: refreshToken
+            })
+        })
+
+        if (response.ok) {
+            const data = await response.json()
+            localStorage.setItem('access_token', data.access)
+            return data.access
+        } else {
+            // Refresh token is invalid, redirect to login
+            localStorage.removeItem('access_token')
+            localStorage.removeItem('refresh_token')
+            window.location.href = '/login' // Adjust this path as needed
+            throw new Error('Session expired')
+        }
+    } catch (error) {
+        console.error('Token refresh failed:', error)
+        throw error
+    }
+}
+
+// Enhanced fetch function with automatic token refresh
+const authenticatedFetch = async (url, options = {}) => {
+    const headers = getAuthHeaders()
+
+    let response = await fetch(url, {
+        ...options,
+        headers: {
+            ...headers,
+            ...options.headers
+        }
+    })
+
+    // If we get 401, try to refresh token and retry
+    if (response.status === 401) {
+        console.log('🔄 Token expired, attempting refresh...')
+        try {
+            await refreshToken()
+            // Retry the request with new token
+            const newHeaders = getAuthHeaders()
+            response = await fetch(url, {
+                ...options,
+                headers: {
+                    ...newHeaders,
+                    ...options.headers
+                }
+            })
+        } catch (refreshError) {
+            console.error('Refresh failed:', refreshError)
+            throw refreshError
+        }
+    }
+
+    return response
+}
 
 // Helper function to convert frontend time format to backend format
 const convertTimeToBackend = (hour, minute) => {
@@ -245,7 +334,7 @@ export const timetableAPI = {
     async getAllTimetables() {
         try {
             console.log("📡 Fetching all timetables from:", `${API_BASE_URL}/timetables/`)
-            const response = await fetch(`${API_BASE_URL}/timetables/`)
+            const response = await authenticatedFetch(`${API_BASE_URL}/timetables/`)
 
             console.log("📡 Response status:", response.status)
 
@@ -268,7 +357,7 @@ export const timetableAPI = {
     async getTimetable(id) {
         try {
             console.log("📡 Fetching timetable:", id)
-            const response = await fetch(`${API_BASE_URL}/timetables/${id}/`)
+            const response = await authenticatedFetch(`${API_BASE_URL}/timetables/${id}/`)
 
             if (!response.ok) {
                 const errorText = await response.text()
@@ -297,11 +386,8 @@ export const timetableAPI = {
             console.log("📡 Sending POST request to:", `${API_BASE_URL}/timetables/`)
             console.log("📡 Request body:", JSON.stringify(backendData, null, 2))
 
-            const response = await fetch(`${API_BASE_URL}/timetables/`, {
+            const response = await authenticatedFetch(`${API_BASE_URL}/timetables/`, {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
                 body: JSON.stringify(backendData),
             })
 
@@ -342,11 +428,8 @@ export const timetableAPI = {
             console.log("📡 Sending PUT request to:", `${API_BASE_URL}/timetables/${id}/`)
             console.log("📡 Request body:", JSON.stringify(backendData, null, 2))
 
-            const response = await fetch(`${API_BASE_URL}/timetables/${id}/`, {
+            const response = await authenticatedFetch(`${API_BASE_URL}/timetables/${id}/`, {
                 method: "PUT",
-                headers: {
-                    "Content-Type": "application/json",
-                },
                 body: JSON.stringify(backendData),
             })
 
@@ -378,7 +461,7 @@ export const timetableAPI = {
     async deleteTimetable(id) {
         try {
             console.log("📡 Deleting timetable:", id)
-            const response = await fetch(`${API_BASE_URL}/timetables/${id}/`, {
+            const response = await authenticatedFetch(`${API_BASE_URL}/timetables/${id}/`, {
                 method: "DELETE",
             })
 
