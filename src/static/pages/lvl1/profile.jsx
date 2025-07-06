@@ -161,7 +161,10 @@ function Profile() {
     localStorage.clear();
     navigate("/logout");
   };
-
+  const handleDelete = () => {
+    // Remove from this Database
+    alert("Delete Function Here Line 166")
+  };
   return (
     <div className="profile-page">
       <Header />
@@ -277,10 +280,14 @@ function Profile() {
                 <h3>Account Actions</h3>
                 <p>Manage your account session</p>
               </div>
-              <div className="setting-content">
+              <div className="setting-content-actions">
                 <button className="logout-btn" onClick={handleLogout}>
                   <span className="logout-icon">🚪</span>
                   Logout
+                </button>
+                <button className="delete-btn" onClick={handleDelete}>
+                  <span className="delete-icon">🗑️</span>
+                  Delete Account
                 </button>
               </div>
             </div>
