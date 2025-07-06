@@ -26,6 +26,7 @@ function Routing() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
         <Route path="/homepage" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
         <Route path="/mysched" element={<ProtectedRoute><MySched /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
@@ -33,7 +34,7 @@ function Routing() {
         <Route path="/register" element={<RegisterAndLogout />} />
         <Route path="/login" element={<Login />} />
         <Route path="/forgotPass" element={<ForgotPass />} />
-        <Route path="/logout" element={<Logout />} /> {/* <-- ADDED THIS LINE */}
+        <Route path="/logout" element={<Logout />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>

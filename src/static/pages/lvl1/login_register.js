@@ -9,6 +9,7 @@ import lockIcon from "../../font/lock_icon.svg"
 import eyeIcon from "../../font/eye_icon.svg"
 import userIcon from "../../font/user.png"
 
+
 function RegisterSuccess({ onContinue }) {
   return (
     <div className="register-success-bg">

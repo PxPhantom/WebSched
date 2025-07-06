@@ -8,7 +8,7 @@ import eyeIcon from "../../font/eye_icon.svg"
 import "../../css/login_register.css"
 
 export default function Login() {
-    const [username, setIdentifier] = useState("") // can be email or username
+    const [username, setIdentifier] = useState("")
     const [password, setPassword] = useState("")
     const [showPassword, setShowPassword] = useState(false)
     const navigate = useNavigate()

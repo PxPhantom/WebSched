@@ -1,0 +1,92 @@
+.not_found_container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0f172a, #1e1b4b, #0f172a);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    position: relative;
+    overflow: hidden;
+}
+
+.not_found_container::before,
+.not_found_container::after {
+    content: "";
+    position: absolute;
+    width: 400px;
+    height: 400px;
+    border-radius: 50%;
+    filter: blur(60px);
+    z-index: 0;
+    animation: float 6s ease-in-out infinite;
+}
+
+.not_found_container::before {
+    top: 20%;
+    left: 15%;
+    background: rgba(147, 51, 234, 0.2);
+}
+
+.not_found_container::after {
+    bottom: 20%;
+    right: 15%;
+    background: rgba(59, 130, 246, 0.2);
+    animation-direction: reverse;
+}
+
+@keyframes float {
+    0%, 100% {
+        transform: translateY(0px) scale(1);
+    }
+    50% {
+        transform: translateY(-20px) scale(1.05);
+    }
+}
+
+.not_found_heading {
+    font-size: 8vw;
+    font-weight: 800;
+    margin: 0;
+    z-index: 1;
+    background: linear-gradient(135deg, #ffffff, #a855f7);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-align: center;
+    text-shadow:
+        0 0 10px rgba(168, 85, 247, 0.3),
+        0 0 20px rgba(168, 85, 247, 0.25),
+        0 0 30px rgba(168, 85, 247, 0.2),
+        0 0 40px rgba(168, 85, 247, 0.15);
+}
+
+.not_found_subtext {
+    font-size: 1.75vw;
+    font-weight: 500;
+    color: #cbd5e1;
+    margin-top: 1rem;
+    z-index: 1;
+    text-align: center;
+}
+
+.not_found_button {
+    margin-top: 2.5rem;
+    padding: 1rem 2.5rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+    background: linear-gradient(135deg, #7c3aed, #2563eb);
+    color: white;
+    border: none;
+    border-radius: 0.75rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    z-index: 1;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+}
+
+.not_found_button:hover {
+    background: linear-gradient(135deg, #6d28d9, #1d4ed8);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px -3px rgba(124, 58, 237, 0.3);
+}

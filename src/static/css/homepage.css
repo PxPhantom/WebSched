@@ -89,8 +89,6 @@ html, body {
     background-color: rgb(255, 255, 255);
     border: none;
     border-radius: .5vw;
-    /*outline: .26vw solid rgba(166, 88, 255, 0.85);
-    */
     cursor: pointer;
 }
 .create_sched_btn img {
