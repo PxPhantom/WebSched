@@ -858,9 +858,13 @@ function MySched() {
                                                                 <div
                                                                     key={i}
                                                                     className="draggable_block"
-                                                                    draggable
+                                                                    draggable={activeClickBlockId === block.id}
                                                                     onDragStart={(e) => {
-                                                                    e.dataTransfer.setData("block", JSON.stringify(block));
+                                                                        if (activeClickBlockId === block.id) {
+                                                                        e.dataTransfer.setData("block", JSON.stringify(block));
+                                                                        } else {
+                                                                        e.preventDefault();
+                                                                        }
                                                                     }}
                                                                 >
                                                                     <div className="block_container">
