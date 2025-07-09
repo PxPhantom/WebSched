@@ -1,7 +1,7 @@
 // API utility functions for communicating with Django backend - ROBUST VERSION WITH JWT AUTH
 import { ACCESS_TOKEN, REFRESH_TOKEN } from '../../constant'
 
-const API_BASE_URL = "https://kriano314.pythonanywhere.com/api"
+const API_BASE_URL = import.meta.env.VITE_API_URL.replace(/\/$/, '') + '/api';
 
 // Helper function to get JWT token from localStorage
 const getAuthToken = () => {
