@@ -22,7 +22,7 @@ function HomePage() {
             <p className='greeting_description'>
               Plan smarter, not harder. Our system empowers you to manage time efficiently with clean visual tools and intuitive scheduling blocks.
             </p>
-            <button onClick={() => navigate("./MySched")} className='create_sched_btn'>
+            <button onClick={() => navigate("/MySched")} className='create_sched_btn'>
               See Schedule
               <img src={img.arrow} alt="Arrow icon" />
             </button>

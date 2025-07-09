@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useRef, useCallback } from "react"
 import "../../css/mysched.css"
+import html2canvas from "html2canvas"
+import { jsPDF } from "jspdf"
 import Header from "./header.jsx"
 import * as img from "../../img/images.js"
 import { timetableAPI } from "./api-utils.js"
@@ -35,7 +37,9 @@ function MySched() {
     const [dragStartCell, setDragStartCell] = useState(null)
     const [dragOverCell, setDragOverCell] = useState(null)
     const [isDraggingVertical, setIsDraggingVertical] = useState(false)
-    
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [pendingDeleteIndex, setPendingDeleteIndex] = useState(null);
+    const [open, setOpen] = useState(false)
     // New state for API integration
     const [isLoading, setIsLoading] = useState(false)
     const [saveStatus, setSaveStatus] = useState("")
@@ -123,7 +127,7 @@ function MySched() {
                 endHour: table.endHour !== undefined ? table.endHour : 18,
                 endMinute: table.endMinute !== undefined ? table.endMinute : 0,
                 interval: table.interval || 30,
-                timezone: table.timezone !== undefined ? table.timezone : "UTC",    
+                timezone: table.timezone !== undefined ? table.timezone : "UTC",
                 is24Hour: table.is24Hour || false,
             }
 
@@ -293,7 +297,16 @@ function MySched() {
         return () => window.removeEventListener("keydown", handleEscape)
     }, [])
 
-    function TimePicker({ label, hour, minute, is24Hour, onHourChange, onMinuteChange, onPeriodChange }) {
+    function TimePicker({
+        label,
+        hour,
+        minute,
+        is24Hour,
+        isEndTime = false,
+        onHourChange,
+        onMinuteChange,
+        onPeriodChange,
+    }) {
         return (
             <>
                 <label>{label}</label>
@@ -302,21 +315,38 @@ function MySched() {
                         className="time_select"
                         value={is24Hour ? hour : hour % 12 || 12}
                         onChange={(e) => {
-                            const newHour = Number.parseInt(e.target.value, 10)
-                            const adjusted = is24Hour ? newHour : hour >= 12 ? (newHour % 12) + 12 : newHour % 12
-                            onHourChange(adjusted)
+                            const newHour = parseInt(e.target.value, 10);
+                            const adjusted = is24Hour
+                                ? newHour
+                                : hour >= 12
+                                    ? (newHour % 12) + 12
+                                    : newHour % 12;
+                            onHourChange(adjusted);
                         }}
                     >
-                        {Array.from({ length: is24Hour ? 24 : 12 }, (_, i) => (
-                            <option key={i} value={is24Hour ? i : i + 1}>
-                                {is24Hour ? i.toString().padStart(2, "0") : i + 1}
-                            </option>
-                        ))}
+                        {is24Hour
+                            ? Array.from({ length: 24 }, (_, i) => (
+                                <option key={i} value={i}>
+                                    {i.toString().padStart(2, "0")}
+                                </option>
+                            ))
+                            : Array.from(
+                                { length: isEndTime ? 11 : 12 },
+                                (_, i) => {
+                                    const hour12 = i + 1; // 1 to 11 or 1 to 12
+                                    return (
+                                        <option key={hour12} value={hour12}>
+                                            {hour12}
+                                        </option>
+                                    );
+                                }
+                            )}
                     </select>
+
                     <select
                         className="time_select"
                         value={minute}
-                        onChange={(e) => onMinuteChange(Number.parseInt(e.target.value, 10))}
+                        onChange={(e) => onMinuteChange(parseInt(e.target.value, 10))}
                     >
                         {Array.from({ length: 60 }, (_, i) => (
                             <option key={i} value={i}>
@@ -324,14 +354,15 @@ function MySched() {
                             </option>
                         ))}
                     </select>
+
                     {!is24Hour && (
                         <select
                             className="time_select"
                             value={hour >= 12 ? "PM" : "AM"}
                             onChange={(e) => {
-                                const isPM = e.target.value === "PM"
-                                const baseHour = hour % 12
-                                onPeriodChange(isPM ? baseHour + 12 : baseHour)
+                                const isPM = e.target.value === "PM";
+                                const baseHour = hour % 12;
+                                onPeriodChange(isPM ? baseHour + 12 : baseHour);
                             }}
                         >
                             <option value="AM">AM</option>
@@ -340,7 +371,7 @@ function MySched() {
                     )}
                 </div>
             </>
-        )
+        );
     }
     function TimeInterval({ label, selectedInterval, onIntervalChange }) {
         const intervals = [15, 30, 60, 120];
@@ -368,37 +399,6 @@ function MySched() {
         return (
             alert("Delete Table")
         );
-    }
-    /*Current Activity*/
-    function getCurrentRowAndDayIndex(table) {
-        const now = new Date();
-
-        const formatter = new Intl.DateTimeFormat("en-US", {
-            timeZone: table.timezone,
-            hour12: false,
-            hour: "2-digit",
-            minute: "2-digit",
-            weekday: "short"
-        });
-
-        const parts = formatter.formatToParts(now);
-        const hour = parseInt(parts.find(p => p.type === "hour")?.value ?? "0", 10);
-        const minute = parseInt(parts.find(p => p.type === "minute")?.value ?? "0", 10);
-        const weekday = parts.find(p => p.type === "weekday")?.value ?? "Sun";
-
-        const dayMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-        const dayIndex = dayMap[weekday];
-
-        const currentMinutes = hour * 60 + minute;
-        const startMinutes = table.startHour * 60 + table.startMinute;
-        const endMinutes = table.endHour * 60 + table.endMinute;
-
-        if (currentMinutes < startMinutes || currentMinutes >= endMinutes) {
-            return { valid: false }; // Out of bounds
-        }
-
-        const rowIndex = Math.floor((currentMinutes - startMinutes) / table.interval);
-        return { rowIndex, dayIndex, valid: true };
     }
     function getNowInTableTimezone(table) {
         const now = new Date();
@@ -485,26 +485,26 @@ function MySched() {
     }, [currentTable]);
 
     const colorChangeTimers = useRef({});
-        const handleColorChange = (id, newColor) => {
+    const handleColorChange = (id, newColor) => {
         if (colorChangeTimers.current[id]) {
             clearTimeout(colorChangeTimers.current[id]);
         }
 
         colorChangeTimers.current[id] = setTimeout(() => {
             setBlocks(prevBlocks =>
-            prevBlocks.map(block =>
-                block.id === id ? { ...block, color: newColor } : block
-            )
+                prevBlocks.map(block =>
+                    block.id === id ? { ...block, color: newColor } : block
+                )
             );
 
             setPlacedBlocks(prevPlaced => {
-            const updated = { ...prevPlaced };
-            for (const key in updated) {
-                if (updated[key]?.id === id) {
-                updated[key] = { ...updated[key], color: newColor };
+                const updated = { ...prevPlaced };
+                for (const key in updated) {
+                    if (updated[key]?.id === id) {
+                        updated[key] = { ...updated[key], color: newColor };
+                    }
                 }
-            }
-            return updated;
+                return updated;
             });
 
             delete colorChangeTimers.current[id];
@@ -548,6 +548,62 @@ function MySched() {
         const brightness = (r * 299 + g * 587 + b * 114) / 1000;
 
         return brightness > 180;
+    }
+
+    function isDuplicateName(name, currentIndex) {
+        const lowerName = name.trim().toLowerCase();
+        return tables.some((t, i) => i !== currentIndex && t.name.trim().toLowerCase() === lowerName);
+    }
+
+    function ExportFAB() {
+        const exportAsImage = async () => {
+            const table = document.querySelector(".weekly_table")
+            if (!table) return
+
+            const canvas = await html2canvas(table)
+            const link = document.createElement("a")
+            link.href = canvas.toDataURL("image/png")
+            link.download = "timetable.png"
+            link.click()
+            setOpen(false)
+        }
+
+        const exportAsPDF = async () => {
+            const table = document.querySelector(".weekly_table")
+            if (!table) return
+
+            // Increase scale for better resolution
+            const canvas = await html2canvas(table, {
+                scale: 3, // ⬅️ Try 2 or even 3 for sharper rendering
+                useCORS: true // if you have external images/fonts
+            })
+
+            const imgData = canvas.toDataURL("image/png")
+
+            const pdf = new jsPDF("landscape", "pt", "a4")
+            const pageWidth = pdf.internal.pageSize.getWidth()
+            const pageHeight = pdf.internal.pageSize.getHeight()
+
+            // Calculate image dimensions while preserving aspect ratio
+            const imgWidth = pageWidth
+            const imgHeight = (canvas.height * imgWidth) / canvas.width
+
+            pdf.addImage(imgData, "PNG", 0, 0, imgWidth, imgHeight)
+            pdf.save("timetable.pdf")
+            setOpen(false)
+        }
+
+        return (
+            <div className={`fab_container ${open ? "open" : ""}`}>
+                <div className="fab_actions">
+                    <button className="fab_action" onClick={exportAsImage}>PNG</button>
+                    <button className="fab_action" onClick={exportAsPDF}>PDF</button>
+                </div>
+                <button className="fab_main" onClick={() => setOpen(!open)}>
+                    <img src={img.download} alt="download" />
+                </button>
+            </div>
+        )
     }
 
     return (
@@ -597,7 +653,7 @@ function MySched() {
                 style={{
                     position: "fixed",
                     bottom: "10px",
-                    right: "10px",
+                    left: "10px",
                     background: "#333",
                     color: "white",
                     padding: "10px",
@@ -649,23 +705,25 @@ function MySched() {
                                 <span className="table_current time">
                                     Current Activity: [<p>{getCurrentActivityName()}</p>]
                                 </span>
-                                <button
-                                    className="edit_table"
-                                    onClick={() => {
-                                        const newEditingState = !isEditing;
-                                        setIsEditing(newEditingState);
+                                <div className="actions_container">
+                                    <button
+                                        className="edit_table"
+                                        onClick={() => {
+                                            const newEditingState = !isEditing;
+                                            setIsEditing(newEditingState);
 
-                                        if (newEditingState && selectedTableIndex != null) {
-                                            console.log("expanding");
-                                            setExpandedIndex(selectedTableIndex);
-                                        } else if (!newEditingState) {
-                                            console.log("Not editing so no expanding");
-                                            setExpandedIndex(null);
-                                        }
-                                    }}
+                                            if (newEditingState && selectedTableIndex != null) {
+                                                console.log("expanding");
+                                                setExpandedIndex(selectedTableIndex);
+                                            } else if (!newEditingState) {
+                                                console.log("Not editing so no expanding");
+                                                setExpandedIndex(null);
+                                            }
+                                        }}
                                     >
-                                    <img src={isEditing ? img.save : img.edit} alt="toggle_edit" />
-                                </button>
+                                        <img src={isEditing ? img.save : img.edit} alt="toggle_edit" />
+                                    </button>
+                                </div>
                             </div>
                         </div>
                         <div className="created_tables_container">
@@ -674,8 +732,8 @@ function MySched() {
                                     <button
                                         className="cancel_edit_button"
                                         onClick={() => {
-                                        setIsEditing(false)
-                                        setExpandedIndex(null)
+                                            setIsEditing(false)
+                                            setExpandedIndex(null)
                                         }}
                                     >
                                         Cancel Editing
@@ -688,298 +746,334 @@ function MySched() {
                                         return (
                                             <div key={realIndex} className="table_list_item" title={table.name}>
                                                 <div className="table_name_del">
-                                                <button
-                                                    id={`table-${realIndex}`}
-                                                    onClick={() => TableClick(realIndex)}
-                                                    disabled={isEditing}
-                                                    title={isEditing ? "Finish editing first" : ""}
-                                                    className={selectedTableIndex === realIndex ? "active_table_button" : "inactive_table_button"}
-                                                >
-                                                    {table.name}
-                                                </button>
+                                                    <button
+                                                        id={`table-${realIndex}`}
+                                                        onClick={() => TableClick(realIndex)}
+                                                        disabled={isEditing}
+                                                        title={isEditing ? "Finish editing first" : ""}
+                                                        className={selectedTableIndex === realIndex ? "active_table_button" : "inactive_table_button"}
+                                                    >
+                                                        {table.name}
+                                                    </button>
                                                     <button
                                                         className={selectedTableIndex === realIndex ? "active_delete_button" : "inactive_delete_button"}
-                                                        onClick={DeleteTable}
+                                                        onClick={() => {
+                                                            setPendingDeleteIndex(realIndex);
+                                                            setShowDeleteModal(true);
+                                                        }}
                                                         disabled={isEditing}
                                                         title={isEditing ? "Finish editing first" : "Delete table"}
-                                                        >
-                                                        X
+                                                    >
+                                                        &times;
                                                     </button>
                                                 </div>
 
                                                 {isEditing && expandedIndex === realIndex && (
-                                                <div className="table_accordion_content">
-                                                    <label>Title:</label>
-                                                    {editingNameIndex === realIndex ? (
-                                                        <input
-                                                            type="text"
-                                                            className="editable_table_input"
-                                                            value={tempTableName}
-                                                            autoFocus
-                                                            onChange={(e) => setTempTableName(e.target.value)}
-                                                            onBlur={() => {
-                                                            if (tempTableName.trim()) {
-                                                                handleFieldChange(realIndex, "name", tempTableName.trim());
-                                                            }
-                                                            setEditingNameIndex(null);
-                                                            }}
-                                                            onKeyDown={(e) => {
-                                                            if (e.key === "Enter") {
-                                                                if (tempTableName.trim()) {
-                                                                handleFieldChange(realIndex, "name", tempTableName.trim());
-                                                                }
-                                                                setEditingNameIndex(null);
-                                                            } else if (e.key === "Escape") {
-                                                                setEditingNameIndex(null);
-                                                            }
-                                                            }}
-                                                        />
-                                                        ) : (
-                                                        <div
-                                                            className="table_name_display"
-                                                            onClick={() => {
-                                                            setEditingNameIndex(realIndex);
-                                                            setTempTableName(table.name);
-                                                            }}
-                                                            title={table.name || "Click to edit name"}
-                                                            style={{ cursor: "pointer", fontWeight: 600 }}
-                                                        >
-                                                            {table.name || "(No Name)"}
-                                                        </div>
-                                                        )}
-
-                                                    <label>Timezone:</label>
-                                                    <select
-                                                    className="timezone_select"
-                                                    value={table.timezone}
-                                                    onChange={(e) => handleFieldChange(realIndex, "timezone", e.target.value)}
-                                                    >
-                                                    {[
-                                                        "Asia/Manila",
-                                                        "Asia/Tokyo",
-                                                        "Asia/Shanghai",
-                                                        "Asia/Dubai",
-                                                        "Europe/London",
-                                                        "Europe/Paris",
-                                                        "Europe/Berlin",
-                                                        "America/New_York",
-                                                        "America/Chicago",
-                                                        "America/Los_Angeles",
-                                                        "America/Sao_Paulo",
-                                                        "Australia/Sydney",
-                                                        "Australia/Perth",
-                                                        "Africa/Johannesburg",
-                                                        "Pacific/Auckland",
-                                                    ].map((tz) => (
-                                                        <option key={tz} value={tz}>
-                                                        {tz}
-                                                        </option>
-                                                    ))}
-                                                    </select>
-
-                                                    <label>Starting Time:</label>
-                                                    <div className="start_time_selecter">
-                                                    <TimePicker
-                                                        hour={table.startHour}
-                                                        minute={table.startMinute}
-                                                        is24Hour={table.is24Hour}
-                                                        onHourChange={(h) => handleFieldChange(realIndex, "startHour", h)}
-                                                        onMinuteChange={(m) => handleFieldChange(realIndex, "startMinute", m)}
-                                                        onPeriodChange={(h) => handleFieldChange(realIndex, "startHour", h)}
-                                                    />
-                                                    </div>
-
-                                                    <label>End Time:</label>
-                                                    <div className="end_time_selecter">
-                                                    <TimePicker
-                                                        hour={table.endHour}
-                                                        minute={table.endMinute}
-                                                        is24Hour={table.is24Hour}
-                                                        onHourChange={(h) => handleFieldChange(realIndex, "endHour", h)}
-                                                        onMinuteChange={(m) => handleFieldChange(realIndex, "endMinute", m)}
-                                                        onPeriodChange={(h) => handleFieldChange(realIndex, "endHour", h)}
-                                                    />
-                                                    </div>
-
-                                                    <label>Select Time Interval</label>
-                                                    <div className="interval_time_picker">
-                                                    <TimeInterval
-                                                        selectedInterval={table.interval}
-                                                        onIntervalChange={(newInterval) => handleFieldChange(realIndex, "interval", newInterval)}
-                                                    />
-                                                    </div>
-
-                                                    <label>24-Hour Format:</label>
-                                                    <input
-                                                    type="checkbox"
-                                                    checked={table.is24Hour}
-                                                    onChange={(e) => handleFieldChange(realIndex, "is24Hour", e.target.checked)}
-                                                    />
-
-                                                    <label>Block Name:</label>
-                                                    <div className="create_block_section">
-                                                    <div className="name_block_color_container">
-                                                        <input
-                                                        type="text"
-                                                        className="block_name_input"
-                                                        value={newBlockName}
-                                                        onChange={(e) => setNewBlockName(e.target.value)}
-                                                        />
-                                                        <input
-                                                            type="color"
-                                                            className="block_color_picker"
-                                                            defaultValue="#00ccff"
-                                                            onInput={(e) => {
-                                                                newBlockColorRef.current = e.target.value;
-                                                            }}
-                                                        />
-                                                    </div>
-
-                                                    <button
-                                                        disabled={isInvalidTimeRange(table)}
-                                                        title={isInvalidTimeRange(table) ? "Invalid time range: End time must be after start time." : ""}
-                                                        onClick={() => {
-                                                        if (!newBlockName.trim()) return;
-                                                        const blockId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-                                                        const newBlock = { name: newBlockName, color: newBlockColorRef.current, id: blockId };
-                                                        console.log("🧩 Adding new block:", newBlock);
-                                                        setBlocks([...blocks, newBlock]);
-                                                        setNewBlockName("");
-                                                        }}
-                                                    >
-                                                        Add Block
-                                                    </button>
-
-                                                    <div className={`block_preview_area ${blocks.length === 0 ? "empty" : ""}`}>
-                                                        {blocks.length === 0 ? (
-                                                            <div>No blocks yet. Add a block to get started.</div>
-                                                        ) : (
-                                                            blocks.map((block, i) => (
-                                                                <div
-                                                                    key={i}
-                                                                    className="draggable_block"
-                                                                    draggable={activeClickBlockId === block.id}
-                                                                    onDragStart={(e) => {
-                                                                        if (activeClickBlockId === block.id) {
-                                                                        e.dataTransfer.setData("block", JSON.stringify(block));
+                                                    <div className="table_accordion_content">
+                                                        <div className="setting_container" id="setting_row">
+                                                            <label className="setting_label">Title:</label>
+                                                            {editingNameIndex === realIndex ? (
+                                                                <input
+                                                                    type="text"
+                                                                    className={`editable_table_input ${!tempTableName.trim() || isDuplicateName(tempTableName, realIndex) ? "input_error" : ""}`}
+                                                                    value={tempTableName}
+                                                                    autoFocus
+                                                                    onChange={(e) => setTempTableName(e.target.value)}
+                                                                    onBlur={() => {
+                                                                        if (tempTableName.trim() && !isDuplicateName(tempTableName, realIndex)) {
+                                                                            handleFieldChange(realIndex, "name", tempTableName.trim());
                                                                         } else {
-                                                                        e.preventDefault();
+                                                                            setTempTableName(tables[realIndex].name);
+                                                                        }
+                                                                        setEditingNameIndex(null);
+                                                                    }}
+                                                                    onKeyDown={(e) => {
+                                                                        if (e.key === "Enter") {
+                                                                            if (tempTableName.trim() && !isDuplicateName(tempTableName, realIndex)) {
+                                                                                handleFieldChange(realIndex, "name", tempTableName.trim());
+                                                                            } else {
+                                                                                setTempTableName(tables[realIndex].name);
+                                                                            }
+                                                                            setEditingNameIndex(null);
+                                                                        } else if (e.key === "Escape") {
+                                                                            setTempTableName(tables[realIndex].name);
+                                                                            setEditingNameIndex(null);
                                                                         }
                                                                     }}
+                                                                />
+                                                            ) : (
+                                                                <div
+                                                                    className="table_name_display"
+                                                                    onClick={() => {
+                                                                        setEditingNameIndex(realIndex);
+                                                                        setTempTableName(table.name);
+                                                                    }}
+                                                                    title={table.name || "Click to edit name"}
                                                                 >
-                                                                    <div className="block_container">
-                                                                        <div
-                                                                            className="block_inner_left"
-                                                                            onClick={() => {
-                                                                                setBlocks((prev) => prev.filter((b) => b.id !== block.id));
+                                                                    {table.name || "(No Name)"}
+                                                                </div>
+                                                            )}
+                                                        </div>
 
-                                                                                setPlacedBlocks((prev) => {
-                                                                                const updated = { ...prev };
-                                                                                for (const key in updated) {
-                                                                                    if (updated[key]?.id === block.id) {
-                                                                                    delete updated[key];
-                                                                                    }
-                                                                                }
-                                                                                return updated;
-                                                                                });
+                                                        <div className="setting_container" id="setting_row">
+                                                            <label className="setting_label">Timezone:</label>
+                                                            <select
+                                                                className="setting_select"
+                                                                value={table.timezone}
+                                                                onChange={(e) => handleFieldChange(realIndex, "timezone", e.target.value)}
+                                                            >
+                                                                {[
+                                                                    "Asia/Manila",
+                                                                    "Asia/Tokyo",
+                                                                    "Asia/Shanghai",
+                                                                    "Asia/Dubai",
+                                                                    "Europe/London",
+                                                                    "Europe/Paris",
+                                                                    "Europe/Berlin",
+                                                                    "America/New_York",
+                                                                    "America/Chicago",
+                                                                    "America/Los_Angeles",
+                                                                    "America/Sao_Paulo",
+                                                                    "Australia/Sydney",
+                                                                    "Australia/Perth",
+                                                                    "Africa/Johannesburg",
+                                                                    "Pacific/Auckland",
+                                                                ].map((tz) => (
+                                                                    <option key={tz} value={tz}>
+                                                                        {tz}
+                                                                    </option>
+                                                                ))}
+                                                            </select>
+                                                        </div>
 
-                                                                                if (activeClickBlockId === block.id) {
-                                                                                setActiveClickBlockId(null);
-                                                                                }
+                                                        <div className="setting_container" id="setting_row">
+                                                            <label className="setting_label">Start Time:</label>
+                                                            <div className="time_select_wrapper">
+                                                                <TimePicker
+                                                                    hour={table.startHour}
+                                                                    minute={table.startMinute}
+                                                                    is24Hour={table.is24Hour}
+                                                                    onHourChange={(h) => handleFieldChange(realIndex, "startHour", h)}
+                                                                    onMinuteChange={(m) => handleFieldChange(realIndex, "startMinute", m)}
+                                                                    onPeriodChange={(h) => handleFieldChange(realIndex, "startHour", h)}
+                                                                />
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="setting_container" id="setting_row">
+                                                            <label className="setting_label">End Time:</label>
+                                                            <div className="time_select_wrapper">
+                                                                <TimePicker
+                                                                    hour={table.endHour}
+                                                                    minute={table.endMinute}
+                                                                    is24Hour={table.is24Hour}
+                                                                    isEndTime={true}
+                                                                    onHourChange={(h) => handleFieldChange(realIndex, "endHour", h)}
+                                                                    onMinuteChange={(m) => handleFieldChange(realIndex, "endMinute", m)}
+                                                                    onPeriodChange={(h) => handleFieldChange(realIndex, "endHour", h)}
+                                                                />
+                                                            </div>
+                                                        </div>
+
+
+                                                        <div className="setting_container" id="setting_row">
+                                                            <label className="setting_label">Select Time Interval:</label>
+                                                            <div className="interval_time_picker">
+                                                                <TimeInterval
+                                                                    selectedInterval={table.interval}
+                                                                    onIntervalChange={(newInterval) =>
+                                                                        handleFieldChange(realIndex, "interval", newInterval)
+                                                                    }
+                                                                />
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="setting_container" id="setting_row">
+                                                            <label className="setting_label">
+                                                                24-Hour Format:
+                                                            </label>
+                                                            <label className="switch_toggle">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    id={`toggle-24h-${realIndex}`}
+                                                                    checked={table.is24Hour}
+                                                                    onChange={(e) =>
+                                                                        handleFieldChange(realIndex, "is24Hour", e.target.checked)
+                                                                    }
+                                                                />
+                                                                <span className="slider"></span>
+                                                            </label>
+                                                        </div>
+                                                        {table.hasBeenSaved && (
+                                                            <div className="setting_container">
+                                                                <label>Block Name:</label>
+                                                                <div className="create_block_section">
+                                                                    <div className="name_block_color_container">
+                                                                        <input
+                                                                            type="text"
+                                                                            className="block_name_input"
+                                                                            value={newBlockName}
+                                                                            onChange={(e) => setNewBlockName(e.target.value)}
+                                                                        />
+                                                                        <input
+                                                                            type="color"
+                                                                            className="block_color_picker"
+                                                                            defaultValue="#00ccff"
+                                                                            onInput={(e) => {
+                                                                                newBlockColorRef.current = e.target.value;
                                                                             }}
-                                                                            title={`Delete "${block.name}"`}
-                                                                        >
-                                                                            &times;
-                                                                        </div>
-                                                                        <div
-                                                                            className="block_inner_middle"
-                                                                            title={block.name}
-                                                                            style={{
-                                                                                backgroundColor: block.color,
-                                                                                color: isColorLight(block.color) ? "#111" : "#fff"
-                                                                            }}
-                                                                        >
-                                                                            {editingBlockId === block.id ? (
-                                                                            <input
-                                                                                type="text"
-                                                                                value={tempBlockName}
-                                                                                onChange={(e) => setTempBlockName(e.target.value)}
-                                                                                onKeyDown={(e) => {
-                                                                                if (e.key === "Enter") {
-                                                                                    const newName = tempBlockName.trim();
-                                                                                    if (newName) {
-                                                                                    setBlocks((prev) =>
-                                                                                        prev.map((b) => (b.id === block.id ? { ...b, name: newName } : b))
-                                                                                    );
-                                                                                    setPlacedBlocks((prev) => {
-                                                                                        const updated = { ...prev };
-                                                                                        for (const key in updated) {
-                                                                                        if (updated[key]?.id === block.id) {
-                                                                                            updated[key] = { ...updated[key], name: newName };
+                                                                        />
+                                                                    </div>
+
+                                                                    <button
+                                                                        className="add_block_button"
+                                                                        disabled={isInvalidTimeRange(table)}
+                                                                        title={isInvalidTimeRange(table) ? "Invalid time range: End time must be after start time." : ""}
+                                                                        onClick={() => {
+                                                                            if (!newBlockName.trim()) return;
+                                                                            const blockId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+                                                                            const newBlock = { name: newBlockName, color: newBlockColorRef.current, id: blockId };
+                                                                            console.log("🧩 Adding new block:", newBlock);
+                                                                            setBlocks([...blocks, newBlock]);
+                                                                            setNewBlockName("");
+                                                                        }}
+                                                                    >
+                                                                        Add Block
+                                                                    </button>
+
+                                                                    <div className={`block_preview_area ${blocks.length === 0 ? "empty" : ""}`}>
+                                                                        {blocks.length === 0 ? (
+                                                                            <div>No blocks yet. Add a block to get started.</div>
+                                                                        ) : (
+                                                                            blocks.map((block, i) => (
+                                                                                <div
+                                                                                    key={i}
+                                                                                    className="draggable_block"
+                                                                                    draggable={activeClickBlockId === block.id}
+                                                                                    onDragStart={(e) => {
+                                                                                        if (activeClickBlockId === block.id) {
+                                                                                            e.dataTransfer.setData("block", JSON.stringify(block));
+                                                                                        } else {
+                                                                                            e.preventDefault();
                                                                                         }
-                                                                                        }
-                                                                                        return updated;
-                                                                                    });
-                                                                                    }
-                                                                                    setEditingBlockId(null);
-                                                                                } else if (e.key === "Escape") {
-                                                                                    setEditingBlockId(null);
-                                                                                }
-                                                                                }}
-                                                                                onBlur={() => setEditingBlockId(null)}
-                                                                                autoFocus
-                                                                                className="block_edit_input"
-                                                                            />
-                                                                            ) : (
-                                                                            <span
-                                                                                onClick={() => {
-                                                                                setEditingBlockId(block.id);
-                                                                                setTempBlockName(block.name);
-                                                                                }}
-                                                                                className="block_name_label"
-                                                                            >
-                                                                                {block.name}
-                                                                            </span>
-                                                                            )}
-                                                                            <label className="draggable_multi-select">
-                                                                            <input
-                                                                                type="checkbox"
-                                                                                checked={activeClickBlockId === block.id}
-                                                                                onChange={(e) => {
-                                                                                if (e.target.checked) {
-                                                                                    setActiveClickBlockId(block.id);
-                                                                                } else {
-                                                                                    setActiveClickBlockId(null);
-                                                                                }
-                                                                                }}
-                                                                            />
-                                                                            <span className="checkmark">Click to Place/Drag</span>
-                                                                            </label>
-                                                                        </div>
-                                                                        <div className="block_inner_right">
-                                                                            <input
-                                                                                type="color"
-                                                                                value={block.color}
-                                                                                onInput={(e) => handleColorChange(block.id, e.target.value)}
-                                                                                className="color_picker_input"
-                                                                                title="Change Block Color"
-                                                                            />
-                                                                        </div>
+                                                                                    }}
+                                                                                >
+                                                                                    <div className="block_container">
+                                                                                        <div
+                                                                                            className="block_inner_left"
+                                                                                            onClick={() => {
+                                                                                                setBlocks((prev) => prev.filter((b) => b.id !== block.id));
+
+                                                                                                setPlacedBlocks((prev) => {
+                                                                                                    const updated = { ...prev };
+                                                                                                    for (const key in updated) {
+                                                                                                        if (updated[key]?.id === block.id) {
+                                                                                                            delete updated[key];
+                                                                                                        }
+                                                                                                    }
+                                                                                                    return updated;
+                                                                                                });
+
+                                                                                                if (activeClickBlockId === block.id) {
+                                                                                                    setActiveClickBlockId(null);
+                                                                                                }
+                                                                                            }}
+                                                                                            title={`Delete "${block.name}"`}
+                                                                                        >
+                                                                                            &times;
+                                                                                        </div>
+                                                                                        <div
+                                                                                            className="block_inner_middle"
+                                                                                            title={block.name}
+                                                                                            style={{
+                                                                                                backgroundColor: block.color,
+                                                                                                color: isColorLight(block.color) ? "#111" : "#fff"
+                                                                                            }}
+                                                                                        >
+                                                                                            {editingBlockId === block.id ? (
+                                                                                                <input
+                                                                                                    type="text"
+                                                                                                    value={tempBlockName}
+                                                                                                    onChange={(e) => setTempBlockName(e.target.value)}
+                                                                                                    onKeyDown={(e) => {
+                                                                                                        if (e.key === "Enter") {
+                                                                                                            const newName = tempBlockName.trim();
+                                                                                                            if (newName) {
+                                                                                                                setBlocks((prev) =>
+                                                                                                                    prev.map((b) => (b.id === block.id ? { ...b, name: newName } : b))
+                                                                                                                );
+                                                                                                                setPlacedBlocks((prev) => {
+                                                                                                                    const updated = { ...prev };
+                                                                                                                    for (const key in updated) {
+                                                                                                                        if (updated[key]?.id === block.id) {
+                                                                                                                            updated[key] = { ...updated[key], name: newName };
+                                                                                                                        }
+                                                                                                                    }
+                                                                                                                    return updated;
+                                                                                                                });
+                                                                                                            }
+                                                                                                            setEditingBlockId(null);
+                                                                                                        } else if (e.key === "Escape") {
+                                                                                                            setEditingBlockId(null);
+                                                                                                        }
+                                                                                                    }}
+                                                                                                    onBlur={() => setEditingBlockId(null)}
+                                                                                                    autoFocus
+                                                                                                    className="block_edit_input"
+                                                                                                />
+                                                                                            ) : (
+                                                                                                <span
+                                                                                                    onClick={() => {
+                                                                                                        setEditingBlockId(block.id);
+                                                                                                        setTempBlockName(block.name);
+                                                                                                    }}
+                                                                                                    className="block_name_label"
+                                                                                                >
+                                                                                                    {block.name}
+                                                                                                </span>
+                                                                                            )}
+                                                                                            <label className="draggable_multi-select">
+                                                                                                <input
+                                                                                                    type="checkbox"
+                                                                                                    checked={activeClickBlockId === block.id}
+                                                                                                    onChange={(e) => {
+                                                                                                        if (e.target.checked) {
+                                                                                                            setActiveClickBlockId(block.id);
+                                                                                                        } else {
+                                                                                                            setActiveClickBlockId(null);
+                                                                                                        }
+                                                                                                    }}
+                                                                                                />
+                                                                                                <span className="checkmark">Click to Place/Drag</span>
+                                                                                            </label>
+                                                                                        </div>
+                                                                                        <div className="block_inner_right">
+                                                                                            <input
+                                                                                                type="color"
+                                                                                                value={block.color}
+                                                                                                onInput={(e) => handleColorChange(block.id, e.target.value)}
+                                                                                                className="color_picker_input"
+                                                                                                title="Change Block Color"
+                                                                                            />
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+                                                                            ))
+                                                                        )}
                                                                     </div>
                                                                 </div>
-                                                            ))
+                                                            </div>
                                                         )}
-                                                    </div>
-
                                                         {/* Updated Save Button */}
                                                         {!table.hasBeenSaved && (
                                                             <button
+                                                                className={`save_button_db ${isLoading ? "saving" : ""}`}
                                                                 onClick={async () => {
-                                                                    await saveTimetableToBackend(realIndex)
-                                                                    setIsEditing(false)
+                                                                    await saveTimetableToBackend(realIndex);
+                                                                    setIsEditing(false);
                                                                     setExpandedIndex(null);
-                                                                    setIsTableSaved(true)
-                                                                    setSelectedTableIndex(realIndex)
+                                                                    setIsTableSaved(true);
+                                                                    setSelectedTableIndex(realIndex);
                                                                 }}
                                                                 disabled={isLoading || isInvalidTimeRange(table)}
                                                                 title={
@@ -992,41 +1086,60 @@ function MySched() {
                                                             </button>
                                                         )}
 
-                                                    {table.hasBeenSaved && (
-                                                        <>
-                                                        <button
-                                                            onClick={async () => {
-                                                            await saveTimetableToBackend(realIndex);
-                                                            }}
-                                                            disabled={isLoading}
-                                                            style={{ backgroundColor: "#28a745", color: "white" }}
-                                                        >
-                                                            {isLoading ? "Updating..." : "Update Database"}
-                                                        </button>
-
-                                                        <button
-                                                            onClick={async () => {
-                                                            const shouldDelete = window.confirm(
-                                                                `Are you sure you want to delete "${table.name}"? This action cannot be undone.`,
-                                                            );
-                                                            if (shouldDelete) {
-                                                                await deleteTimetableFromBackend(realIndex);
-                                                            }
-                                                            }}
-                                                            disabled={isLoading}
-                                                            style={{ backgroundColor: "#dc3545", color: "white", marginTop: "10px" }}
-                                                        >
-                                                            Delete Timetable
-                                                        </button>
-                                                        </>
-                                                    )}
+                                                        {table.hasBeenSaved && (
+                                                            <>
+                                                                <button
+                                                                    className="save_button_db"
+                                                                    onClick={async () => {
+                                                                        await saveTimetableToBackend(realIndex);
+                                                                    }}
+                                                                    disabled={isLoading}
+                                                                >
+                                                                    {isLoading ? "Updating..." : "Update Database"}
+                                                                </button>
+                                                            </>
+                                                        )}
                                                     </div>
-                                                </div>
                                                 )}
                                             </div>
                                         );
                                     })}
                                 </div>
+                                {showDeleteModal && (
+                                    <div className="modal_overlay">
+                                        <div className="modal_box">
+                                            <h2>
+                                                <span className="emoji">⚠️</span>
+                                                <span className="gradient-text"> Confirm Deletion</span>
+                                            </h2>
+                                            <p>
+                                                Are you sure you want to delete <strong>"{tables[pendingDeleteIndex]?.name}"</strong>?<br />
+                                                This action cannot be undone.
+                                            </p>
+                                            <div className="modal_actions">
+                                                <button
+                                                    className="confirm_btn"
+                                                    onClick={async () => {
+                                                        await deleteTimetableFromBackend(pendingDeleteIndex);
+                                                        setShowDeleteModal(false);
+                                                        setPendingDeleteIndex(null);
+                                                    }}
+                                                >
+                                                    Yes, Delete
+                                                </button>
+                                                <button
+                                                    className="cancel_btn"
+                                                    onClick={() => {
+                                                        setShowDeleteModal(false);
+                                                        setPendingDeleteIndex(null);
+                                                    }}
+                                                >
+                                                    Cancel
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                             <div className="table_container">
                                 {isTableSaved ? (
@@ -1153,25 +1266,25 @@ function MySched() {
                                                                                     style={{ cursor: activeClickBlock ? "pointer" : "default", position: "relative" }}
                                                                                 >
                                                                                     {isDraggingVertical &&
-                                                                                    dragStartCell &&
-                                                                                    dragOverCell &&
-                                                                                    dragStartCell.col === dayIndex &&
-                                                                                    i >= Math.min(dragStartCell.row, dragOverCell.row) &&
-                                                                                    i <= Math.max(dragStartCell.row, dragOverCell.row) && (
-                                                                                        <div
-                                                                                            className={`drag-preview-cell
+                                                                                        dragStartCell &&
+                                                                                        dragOverCell &&
+                                                                                        dragStartCell.col === dayIndex &&
+                                                                                        i >= Math.min(dragStartCell.row, dragOverCell.row) &&
+                                                                                        i <= Math.max(dragStartCell.row, dragOverCell.row) && (
+                                                                                            <div
+                                                                                                className={`drag-preview-cell
                                                                                                 ${i === Math.min(dragStartCell.row, dragOverCell.row) ? "preview-top" : ""}
                                                                                                 ${i === Math.max(dragStartCell.row, dragOverCell.row) ? "preview-bottom" : ""}
                                                                                             `}
-                                                                                            data-color={activeClickBlock?.color}
-                                                                                        >
-                                                                                            {i === Math.floor((dragStartCell.row + dragOverCell.row) / 2) && (
-                                                                                                <span className="drag_preview_label">
-                                                                                                    Press ESC to cancel
-                                                                                                </span>
-                                                                                            )}
-                                                                                        </div>
-                                                                                    )}
+                                                                                                data-color={activeClickBlock?.color}
+                                                                                            >
+                                                                                                {i === Math.floor((dragStartCell.row + dragOverCell.row) / 2) && (
+                                                                                                    <span className="drag_preview_label">
+                                                                                                        Press ESC to cancel
+                                                                                                    </span>
+                                                                                                )}
+                                                                                            </div>
+                                                                                        )}
                                                                                 </td>
                                                                             )
                                                                         }
@@ -1283,6 +1396,7 @@ function MySched() {
                                                     })()}
                                             </tbody>
                                         </table>
+                                        {ExportFAB()}
                                     </div>
                                 ) : (
                                     <div className="placeholder_container">
@@ -1297,7 +1411,7 @@ function MySched() {
                 )}
             </div>
         </div>
-    )
+    );
 }
 
 export default MySched
