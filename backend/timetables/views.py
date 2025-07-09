@@ -66,10 +66,12 @@ class TimetableViewSet(viewsets.ModelViewSet):
         """Create a new timetable with blocks"""
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        timetable = serializer.save()
+        self.perform_create(serializer)
+        timetable = serializer.instance
 
         response_serializer = TimetableSerializer(timetable)
         return Response(response_serializer.data, status=status.HTTP_201_CREATED)
+
 
     def update(self, request, *args, **kwargs):
         """Update timetable and replace blocks"""

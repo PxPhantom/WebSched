@@ -5,6 +5,7 @@ import Header from "./header.jsx";
 import "../../css/profile.css";
 
 function Profile() {
+  const apiUrl = import.meta.env.VITE_API_URL; //When in LocalChange to "import.meta.env.VITE_API_URL" When in Production Change to "https://kriano314.pythonanywhere.com"
   const navigate = useNavigate(); // used to redirect user
   
   // Add state for user data and form inputs
@@ -32,7 +33,7 @@ function Profile() {
           return;
         }
 
-        const response = await fetch('https://kriano314.pythonanywhere.com/api/user/me/', {
+        const response = await fetch(`${apiUrl}/api/user/me/`, {
           method: 'GET',
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -93,10 +94,10 @@ function Profile() {
       let requestBody = {};
 
       if (field === 'username') {
-        endpoint = 'https://kriano314.pythonanywhere.com/api/user/update-username/';
+        endpoint = `${apiUrl}/api/user/update-username/`;
         requestBody = { username: formData.username };
       } else if (field === 'email') {
-        endpoint = 'https://kriano314.pythonanywhere.com/api/user/update-email/';
+        endpoint = `${apiUrl}/api/user/update-email/`;
         requestBody = { email: formData.email };
       } else if (field === 'password') {
         if (!formData.currentPassword || !formData.newPassword || !formData.confirmPassword) {
@@ -109,7 +110,7 @@ function Profile() {
           setIsLoading(false);
           return;
         }
-        endpoint = 'https://kriano314.pythonanywhere.com/api/user/change-password/';
+        endpoint = `${apiUrl}/api/user/change-password/`;
         requestBody = {
           old_password: formData.currentPassword,
           new_password: formData.newPassword
