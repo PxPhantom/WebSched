@@ -1,13 +1,27 @@
 import '../../css/homepage.css';
 import '../../css/font.css';
 import * as img from '../../img/images.js';
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Header from './header.jsx';
+import api from "../../api";
 
 function HomePage() {
   const navigate = useNavigate();
-  const username = localStorage.getItem("username") || "Guest";
+  const [username, setUsername] = useState("");
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const response = await api.get("/api/user/me/");
+        setUsername(response.data.username);
+      } catch (error) {
+        console.error("Failed to fetch user:", error);
+        setUsername("Guest");
+      }
+    };
 
+    fetchUser();
+  }, []);
   return (
     <div className='home_page'>
       <Header />
@@ -35,6 +49,6 @@ function HomePage() {
       </div>
     </div>
   );
-} 
+}
 
 export default HomePage;

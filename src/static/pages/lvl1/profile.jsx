@@ -3,16 +3,12 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Header from "./header.jsx";
 import "../../css/profile.css";
+import api from "../../api.js";
 
 function Profile() {
-  const apiUrl = import.meta.env.VITE_API_URL; //When in LocalChange to "import.meta.env.VITE_API_URL" When in Production Change to "https://kriano314.pythonanywhere.com"
-  const navigate = useNavigate(); // used to redirect user
-  
-  // Add state for user data and form inputs
-  const [userData, setUserData] = useState({
-    username: '',
-    email: ''
-  });
+  const navigate = useNavigate();
+  const [errorMessages, setErrorMessages] = useState({ username: '', email: '' });
+  const [userData, setUserData] = useState({ username: '', email: '' });
   const [formData, setFormData] = useState({
     username: '',
     email: '',
@@ -20,152 +16,146 @@ function Profile() {
     newPassword: '',
     confirmPassword: ''
   });
-  const [isLoading, setIsLoading] = useState(false);
+  const [isSavingUsername, setIsSavingUsername] = useState(false);
+  const [isSavingEmail, setIsSavingEmail] = useState(false);
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
+  const [successField, setSuccessField] = useState('');
 
-  // Fetch current user data on component mount
-  useEffect(() => {
-    const fetchUserData = async () => {
-      try {
-        const token = localStorage.getItem('access');
-        if (!token) {
-          navigate('/login');
-          return;
-        }
-
-        const response = await fetch(`${apiUrl}/api/user/me/`, {
-          method: 'GET',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          setUserData({
-            username: data.username,
-            email: data.email
-          });
-          setFormData(prev => ({
-            ...prev,
-            username: data.username,
-            email: data.email
-          }));
-        } else if (response.status === 401) {
-          // Token expired, redirect to login
-          localStorage.clear();
-          navigate('/login');
-        }
-      } catch (error) {
-        console.error('Error fetching user data:', error);
-      }
-    };
-
-    fetchUserData();
-  }, [navigate]);
-
-  // Show success message temporarily
-  const showSuccessMessage = (message) => {
-    setSuccessMessage(message);
-    const successElement = document.querySelector('.success-message');
-    if (successElement) {
-      successElement.classList.remove('hidden');
-      setTimeout(() => {
-        successElement.classList.add('hidden');
-        setSuccessMessage('');
-      }, 3000);
+  const checkAvailability = async (field, value) => {
+    try {
+      const payload = { [field]: value };
+      await api.post('/api/user/check-availability/', payload);
+      setErrorMessages(prev => ({ ...prev, [field]: '' }));
+      return true;
+    } catch (error) {
+      const msg = error.response?.data?.[field] || `That ${field} is already taken.`;
+      setErrorMessages(prev => ({ ...prev, [field]: msg }));
+      return false;
     }
   };
 
+  // Load user data
+  useEffect(() => {
+    const fetchUserData = async () => {
+      try {
+        const response = await api.get("/api/user/me/");
+        const data = response.data;
+        setUserData({ username: data.username, email: data.email });
+        setFormData(prev => ({ ...prev, username: data.username, email: data.email }));
+      } catch (error) {
+        console.error("Error fetching user data:", error);
+        localStorage.clear();
+        navigate("/login");
+      }
+    };
+    fetchUserData();
+  }, [navigate]);
+
+  useEffect(() => {
+    setSuccessMessage('');
+    setSuccessField('');
+  }, [formData.username, formData.email]);
+
+  const showSuccessMessage = (message, field) => {
+    setSuccessMessage(message);
+    setSuccessField(field);
+    setTimeout(() => {
+      setSuccessMessage('');
+      setSuccessField('');
+    }, 3000);
+  };
+
   const handleSave = async (field) => {
-    // Handle save logic for each field
-    console.log(`Saving ${field}`);
-    setIsLoading(true);
+    if (!field) return;
+
+    const setLoading = {
+      username: setIsSavingUsername,
+      email: setIsSavingEmail,
+      password: setIsUpdatingPassword
+    }[field];
+    setLoading(true);
 
     try {
-      const token = localStorage.getItem('access');
-      if (!token) {
-        navigate('/login');
-        return;
-      }
-
       let endpoint = '';
       let requestBody = {};
 
+      // ✅ First, check availability for username/email before trying to update
       if (field === 'username') {
-        endpoint = `${apiUrl}/api/user/update-username/`;
+        const isAvailable = await checkAvailability('username', formData.username);
+        if (!isAvailable) {
+          setLoading(false);
+          return;
+        }
+        endpoint = '/api/user/update-username/';
         requestBody = { username: formData.username };
+
       } else if (field === 'email') {
-        endpoint = `${apiUrl}/api/user/update-email/`;
+        const isAvailable = await checkAvailability('email', formData.email);
+        if (!isAvailable) {
+          setLoading(false);
+          return;
+        }
+        endpoint = '/api/user/update-email/';
         requestBody = { email: formData.email };
+
       } else if (field === 'password') {
+        // ✅ Password does not need availability check
         if (!formData.currentPassword || !formData.newPassword || !formData.confirmPassword) {
           alert('Please fill in all password fields');
-          setIsLoading(false);
+          setLoading(false);
           return;
         }
         if (formData.newPassword !== formData.confirmPassword) {
           alert('New passwords do not match');
-          setIsLoading(false);
+          setLoading(false);
           return;
         }
-        endpoint = `${apiUrl}/api/user/change-password/`;
+        endpoint = '/api/user/change-password/';
         requestBody = {
           old_password: formData.currentPassword,
           new_password: formData.newPassword
         };
       }
 
-      const response = await fetch(endpoint, {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(requestBody),
-      });
+      // ✅ Now send the actual update request
+      const response = await api.put(endpoint, requestBody);
 
-      if (response.ok) {
-        const data = await response.json();
-        
-        if (field === 'username') {
-          setUserData(prev => ({ ...prev, username: formData.username }));
-          showSuccessMessage('Username updated successfully!');
-        } else if (field === 'email') {
-          setUserData(prev => ({ ...prev, email: formData.email }));
-          showSuccessMessage('Email updated successfully!');
-        } else if (field === 'password') {
-          // Clear password fields after successful update
-          setFormData(prev => ({
-            ...prev,
-            currentPassword: '',
-            newPassword: '',
-            confirmPassword: ''
-          }));
-          showSuccessMessage('Password updated successfully!');
-        }
-      } else {
-        const errorData = await response.json();
-        alert(errorData.detail || `Failed to update ${field}`);
+      if (field === 'username') {
+        setUserData(prev => ({ ...prev, username: formData.username }));
+        showSuccessMessage('Username updated successfully!', 'username');
+      } else if (field === 'email') {
+        setUserData(prev => ({ ...prev, email: formData.email }));
+        showSuccessMessage('Email updated successfully!', 'email');
+      } else if (field === 'password') {
+        setFormData(prev => ({
+          ...prev,
+          currentPassword: '',
+          newPassword: '',
+          confirmPassword: ''
+        }));
+        showSuccessMessage('Password updated successfully!', 'password');
       }
+
     } catch (error) {
       console.error(`Error updating ${field}:`, error);
-      alert(`Error updating ${field}. Please try again.`);
+      const err = error.response?.data?.detail || `Failed to update ${field}`;
+      alert(err);
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
+
   const handleLogout = () => {
-    // Clear local storage and redirect to /logout
     localStorage.clear();
     navigate("/logout");
   };
+
   const handleDelete = () => {
-    // Remove from this Database
-    alert("Delete Function Here Line 166")
+    alert("Delete Function Here Line 166");
   };
+
   return (
     <div className="profile-page">
       <Header />
@@ -191,20 +181,38 @@ function Profile() {
                   <input
                     type="text"
                     placeholder="Enter new username"
-                    className="setting-input"
+                    className={`setting-input ${errorMessages.username ? 'error' : ''}`}
                     value={formData.username}
-                    onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))}
+                    onChange={(e) => {
+                      setFormData(prev => ({ ...prev, username: e.target.value }));
+                      setErrorMessages(prev => ({ ...prev, username: '' }));
+                    }}
+
                   />
-                  <button 
-                    className="save-btn" 
+                  <button
+                    className="save-btn"
                     onClick={() => handleSave("username")}
-                    disabled={isLoading}
+                    disabled={
+                      isSavingUsername ||
+                      formData.username === userData.username ||
+                      !!errorMessages.username
+                    }
                   >
-                    {isLoading ? 'Saving...' : 'Save'}
+                    {isSavingUsername ? <>Saving<span className="wait_spin"></span></> : 'Save'}
                   </button>
                 </div>
+                {errorMessages.username && (
+                  <div className="error-text">{errorMessages.username}</div>
+                )}
+                {successMessage && successField === 'username' && (
+                  <div className="success-toast inline">
+                    <span className="success-icon">✓</span>
+                    {successMessage}
+                  </div>
+                )}
               </div>
             </div>
+
             {/* Email Section */}
             <div className="setting-card">
               <div className="setting-header">
@@ -216,20 +224,37 @@ function Profile() {
                   <input
                     type="email"
                     placeholder="Enter new email"
-                    className="setting-input"
+                    className={`setting-input ${errorMessages.email ? 'error' : ''}`}
                     value={formData.email}
-                    onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
+                    onChange={(e) => {
+                      setFormData(prev => ({ ...prev, email: e.target.value }));
+                      setErrorMessages(prev => ({ ...prev, email: '' }));
+                    }}
                   />
-                  <button 
-                    className="save-btn" 
+                  <button
+                    className="save-btn"
                     onClick={() => handleSave("email")}
-                    disabled={isLoading}
+                    disabled={
+                      isSavingEmail ||
+                      formData.email === userData.email ||
+                      !!errorMessages.email
+                    }
                   >
-                    {isLoading ? 'Saving...' : 'Save'}
+                    {isSavingEmail ? <>Saving<span className="wait_spin"></span></> : 'Save'}
                   </button>
                 </div>
+                {errorMessages.email && (
+                  <div className="error-text">{errorMessages.email}</div>
+                )}
+                {successMessage && successField === 'email' && (
+                  <div className="success-toast inline">
+                    <span className="success-icon">✓</span>
+                    {successMessage}
+                  </div>
+                )}
               </div>
             </div>
+
             {/* Password Section */}
             <div className="setting-card">
               <div className="setting-header">
@@ -239,42 +264,49 @@ function Profile() {
               <div className="setting-content">
                 <div className="password-inputs">
                   <div className="input-group">
-                    <input 
-                      type="password" 
-                      placeholder="Current password" 
+                    <input
+                      type="password"
+                      placeholder="Current password"
                       className="setting-input"
                       value={formData.currentPassword}
                       onChange={(e) => setFormData(prev => ({ ...prev, currentPassword: e.target.value }))}
                     />
                   </div>
                   <div className="input-group">
-                    <input 
-                      type="password" 
-                      placeholder="New password" 
+                    <input
+                      type="password"
+                      placeholder="New password"
                       className="setting-input"
                       value={formData.newPassword}
                       onChange={(e) => setFormData(prev => ({ ...prev, newPassword: e.target.value }))}
                     />
                   </div>
                   <div className="input-group">
-                    <input 
-                      type="password" 
-                      placeholder="Confirm new password" 
+                    <input
+                      type="password"
+                      placeholder="Confirm new password"
                       className="setting-input"
                       value={formData.confirmPassword}
                       onChange={(e) => setFormData(prev => ({ ...prev, confirmPassword: e.target.value }))}
                     />
                   </div>
-                  <button 
-                    className="save-btn full-width" 
+                  <button
+                    className="save-btn full-width"
                     onClick={() => handleSave("password")}
-                    disabled={isLoading}
+                    disabled={isUpdatingPassword}
                   >
-                    {isLoading ? 'Updating...' : 'Update Password'}
+                    {isUpdatingPassword ? <>Updating<span className="wait_spin"></span></> : 'Update Password'}
                   </button>
                 </div>
+                {successMessage && successField === 'password' && (
+                  <div className="success-toast inline">
+                    <span className="success-icon">✓</span>
+                    {successMessage}
+                  </div>
+                )}
               </div>
             </div>
+
             {/* Account Actions */}
             <div className="setting-card danger-zone">
               <div className="setting-header">
@@ -292,11 +324,6 @@ function Profile() {
                 </button>
               </div>
             </div>
-          </div>
-          {/* Success Message */}
-          <div className="success-message hidden">
-            <span className="success-icon">✓</span>
-            {successMessage || 'Settings saved successfully!'}
           </div>
         </div>
       </div>

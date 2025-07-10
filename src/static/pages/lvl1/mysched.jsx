@@ -39,54 +39,7 @@ function MySched() {
     const [isDraggingVertical, setIsDraggingVertical] = useState(false)
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [pendingDeleteIndex, setPendingDeleteIndex] = useState(null);
-
-    function normalizeMergedBlocks(rawBlocks) {
-        const newBlocks = {}
-        const processed = new Set()
-
-        const keys = Object.keys(rawBlocks)
-
-        for (const key of keys) {
-            if (processed.has(key)) continue
-
-            const block = rawBlocks[key]
-            const [row, col] = key.split("-").map(Number)
-
-            const group = [[row, col]]
-            processed.add(key)
-
-            // Look down to collect vertically adjacent blocks with same name/color
-            let nextRow = row + 1
-            while (true) {
-                const nextKey = `${nextRow}-${col}`
-                const nextBlock = rawBlocks[nextKey]
-
-                if (
-                    nextBlock &&
-                    nextBlock.name === block.name &&
-                    nextBlock.color === block.color
-                ) {
-                    group.push([nextRow, col])
-                    processed.add(nextKey)
-                    nextRow++
-                } else {
-                    break
-                }
-            }
-
-            // Assign same ID to all merged cells in the group
-            const mergedId = block.id || `${block.name}-${Date.now()}-${Math.random()}`
-            for (const [r, c] of group) {
-                newBlocks[`${r}-${c}`] = {
-                    ...block,
-                    id: mergedId
-                }
-            }
-        }
-
-        return newBlocks
-    }
-
+    
     // New state for API integration
     const [isLoading, setIsLoading] = useState(false)
     const [saveStatus, setSaveStatus] = useState("")
@@ -132,11 +85,7 @@ function MySched() {
             const converted = timetableAPI.convertFromBackend(backendTable)
 
             setCurrentTable(converted.table)
-
-            // 🔧 Normalize placedBlocks before using them
-            const mergedPlacedBlocks = normalizeMergedBlocks(converted.placedBlocks)
-            setPlacedBlocks(mergedPlacedBlocks)
-
+            setPlacedBlocks(converted.placedBlocks)
             setSelectedTableIndex(tableIndex)
             setIsTableSaved(true)
 
@@ -144,7 +93,7 @@ function MySched() {
             const uniqueBlocks = []
             const seenBlocks = new Set()
 
-            Object.values(mergedPlacedBlocks).forEach((block) => {
+            Object.values(converted.placedBlocks).forEach((block) => {
                 const blockKey = `${block.name}-${block.color}`
                 if (!seenBlocks.has(blockKey)) {
                     seenBlocks.add(blockKey)
@@ -162,7 +111,6 @@ function MySched() {
             setSaveStatus("Failed to load timetable data")
         }
     }
-
 
     const saveTimetableToBackend = async (tableIndex) => {
         try {

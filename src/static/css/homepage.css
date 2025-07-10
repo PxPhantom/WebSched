@@ -1,4 +1,3 @@
-/* Background and layout */
 .home_page {
   background: linear-gradient(135deg, #0f172a, #1e1b4b, #0f172a);
   display: flex;
@@ -6,62 +5,62 @@
   min-height: 100vh;
   position: relative;
   overflow: hidden;
+  font-family: 'Inter', sans-serif;
 }
 
-/* Glowing blobs */
 .home_page::before,
 .home_page::after {
   content: "";
   position: absolute;
-  width: 400px;
-  height: 400px;
+  width: 500px;
+  height: 500px;
   border-radius: 50%;
-  filter: blur(60px);
+  filter: blur(100px);
   z-index: 0;
+  opacity: 0.25;
 }
 
 .home_page::before {
-  top: 25%;
-  left: 20%;
-  background: rgba(147, 51, 234, 0.2);
-  animation: float 6s ease-in-out infinite;
+  top: 15%;
+  left: 10%;
+  background: #9333ea;
+  animation: float 8s ease-in-out infinite;
 }
 
 .home_page::after {
-  bottom: 20%;
-  right: 20%;
-  background: rgba(59, 130, 246, 0.2);
+  bottom: 10%;
+  right: 10%;
+  background: #3b82f6;
 }
-/* Container for all content */
+
 .homepage_content_container {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4vw;
+  padding: 5vw;
   flex: 1;
   position: relative;
   z-index: 1;
 }
 
-/* Card Layout */
 .greeting_card_container {
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(20px);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(30px);
   border-radius: 2rem;
   padding: 3rem;
   width: 100%;
   max-width: 1500px;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.35);
   gap: 3rem;
   min-height: 70vh;
+  transition: all 0.3s ease;
 }
 
-/* Text Section */
 .greeting_text {
   flex: 1.2;
   display: flex;
@@ -81,25 +80,27 @@
 }
 
 .welcome_text {
-    font-size: 3rem;
-    font-weight: 700;
-    color: #c084fc;
+  font-size: 3rem;
+  font-weight: 800;
+  color: #c084fc;
+  text-shadow: 0 2px 8px rgba(192, 132, 252, 0.3);
 }
 
 .user_name {
-    margin-left: .5vw;
-    font-size: 3rem;
-  font-weight: 700;
+  font-size: 3rem;
+  font-weight: 800;
   color: white;
+  text-shadow: 0 2px 8px rgba(255, 255, 255, 0.25);
 }
 
 .greeting_text h1 {
   font-size: 4rem;
-  font-weight: 800;
+  font-weight: 900;
   line-height: 1.2;
   margin: 0;
-  background: linear-gradient(135deg, #ffffff, #a855f7);
+  background: linear-gradient(135deg, #ffffff, #c084fc);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
@@ -107,40 +108,41 @@
   font-size: 1.4rem;
   line-height: 1.8;
   max-width: 720px;
-  color: #d1d5db;
+  color: #e5e7eb;
+  opacity: 0.85;
 }
 
-/* CTA Button */
 .create_sched_btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 1rem;
-  padding: 1rem 2rem;
+  padding: 1rem 2.25rem;
   font-size: 1.25rem;
   font-weight: 600;
-  background: linear-gradient(135deg, #7c3aed, #2563eb);
+  background: rgba(255, 255, 255, 0.1);
   color: white;
-  border: none;
-  border-radius: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 1rem;
   cursor: pointer;
   user-select: none;
   transition: all 0.3s ease;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 30px rgba(124, 58, 237, 0.3);
 }
 
 .create_sched_btn:hover {
-  background: linear-gradient(135deg, #6d28d9, #1d4ed8);
-  transform: translateY(-2px);
-  box-shadow: 0 10px 25px -3px rgba(124, 58, 237, 0.3);
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-3px);
+  box-shadow: 0 15px 35px rgba(124, 58, 237, 0.5);
 }
 
 .create_sched_btn img {
   width: 1.8rem;
   height: 1.8rem;
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.3));
 }
 
-/* Image */
 .greeting_image_container {
   flex: 1;
   display: flex;
@@ -154,6 +156,20 @@
   max-width: 650px;
   height: auto;
   border-radius: 1.5rem;
-  border: 2px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.35);
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+  transition: transform 0.3s ease;
+}
+
+.timetable_img:hover {
+  transform: scale(1.02);
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-15px);
+  }
 }
