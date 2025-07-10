@@ -14,11 +14,11 @@ const getAuthHeaders = () => {
     const headers = {
         'Content-Type': 'application/json',
     }
-    
+
     if (token) {
         headers['Authorization'] = `Bearer ${token}`
     }
-    
+
     return headers
 }
 
@@ -60,7 +60,7 @@ const refreshToken = async () => {
 // Enhanced fetch function with automatic token refresh
 const authenticatedFetch = async (url, options = {}) => {
     const headers = getAuthHeaders()
-    
+
     let response = await fetch(url, {
         ...options,
         headers: {
@@ -292,7 +292,6 @@ const convertBlocksToPlacedBlocks = (backendTable) => {
     const placedBlocks = {}
     const table = convertTableFromBackend(backendTable)
 
-    // Check if blocks exist and is an array
     if (!backendTable.blocks || !Array.isArray(backendTable.blocks)) {
         console.log("No blocks found or blocks is not an array:", backendTable.blocks)
         return placedBlocks
@@ -302,7 +301,6 @@ const convertBlocksToPlacedBlocks = (backendTable) => {
         const blockStartTime = convertTimeFromBackend(block.start_time)
         const blockEndTime = convertTimeFromBackend(block.end_time)
 
-        // Calculate start row index
         const tableStartMinutes = table.startHour * 60 + table.startMinute
         const blockStartMinutes = blockStartTime.hour * 60 + blockStartTime.minute
         const blockEndMinutes = blockEndTime.hour * 60 + blockEndTime.minute
@@ -310,17 +308,18 @@ const convertBlocksToPlacedBlocks = (backendTable) => {
         const startRowIndex = Math.floor((blockStartMinutes - tableStartMinutes) / table.interval)
         const endRowIndex = Math.floor((blockEndMinutes - tableStartMinutes) / table.interval)
 
-        // Ensure valid row indices
         if (startRowIndex < 0 || endRowIndex < 0) {
             console.warn("Block outside table time range:", block)
             return
         }
 
-        // Place block in all cells it spans
+        // 💡 Use combined ID based on name + color for consistency
+        const blockId = `${block.title}-${block.color}`
+
         for (let rowIndex = startRowIndex; rowIndex < endRowIndex; rowIndex++) {
             const cellKey = `${rowIndex}-${block.day_of_week}`
             placedBlocks[cellKey] = {
-                id: `backend-${block.id}`,
+                id: blockId,
                 name: block.title,
                 color: block.color,
             }
