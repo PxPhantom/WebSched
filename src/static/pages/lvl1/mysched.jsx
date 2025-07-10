@@ -56,9 +56,15 @@ function MySched() {
 
             setTables(frontendTables)
 
-            // If there are tables, load the first one
+            // If there are tables, load the previously selected one (or fallback to first)
             if (backendTimetables.length > 0) {
-                await loadTimetableData(backendTimetables[0].id, 0)
+                const savedIndex = parseInt(localStorage.getItem("lastSelectedTimetableIndex"), 10)
+                const validIndex =
+                    !isNaN(savedIndex) && savedIndex >= 0 && savedIndex < backendTimetables.length
+                        ? savedIndex
+                        : 0
+
+                await loadTimetableData(backendTimetables[validIndex].id, validIndex)
             }
         } catch (error) {
             console.error("Failed to load timetables:", error)
@@ -241,6 +247,7 @@ function MySched() {
         }
         setIsEditing(true)
         setSelectedTableIndex(index)
+        localStorage.setItem("lastSelectedTimetableIndex", index);
     }
 
     const handleFieldChange = (index, field, value) => {
