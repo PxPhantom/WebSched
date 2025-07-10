@@ -20,7 +20,6 @@ function Header() {
     const navItems = [
         { path: "/", label: "Home" },
         { path: "/MySched", label: "MySchedule" },
-        { path: "/Settings", label: "Settings" },
         { path: "/Profile", label: "Profile" },
     ]
 
