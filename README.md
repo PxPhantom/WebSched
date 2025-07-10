@@ -1,6 +1,8 @@
 #Level1 - Users
 #Level2 - Admin
 
+#https://kriano314.pythonanywhere.com http://127.0.0.1:8000/
+
 #need:
 #python 3.11.x [Pythonanwhere] Compatibility
 #py -m pip install pipenv in [WebSched/backend]

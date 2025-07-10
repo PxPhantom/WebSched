@@ -555,16 +555,40 @@ function MySched() {
         return tables.some((t, i) => i !== currentIndex && t.name.trim().toLowerCase() === lowerName);
     }
 
-    function ExportFAB() {
+    function ExportFAB({ tables, selectedTableIndex }) {
+        const [open, setOpen] = useState(false)
+
+        const getFileName = () => {
+            return tables?.[selectedTableIndex]?.name?.replace(/\s+/g, " ") || "timetable"
+        }
+
         const exportAsImage = async () => {
             const table = document.querySelector(".weekly_table")
             if (!table) return
 
-            const canvas = await html2canvas(table)
-            const link = document.createElement("a")
-            link.href = canvas.toDataURL("image/png")
-            link.download = "timetable.png"
-            link.click()
+            // Hide remove buttons & row highlights before capturing
+            const removeButtons = table.querySelectorAll(".remove-button")
+            const rowHighlights = table.querySelectorAll(".row-highlight-overlay")
+            removeButtons.forEach((btn) => (btn.style.display = "none"))
+            rowHighlights.forEach((overlay) => (overlay.style.display = "none"))
+
+            try {
+                const canvas = await html2canvas(table, {
+                    scale: 2,
+                    useCORS: true,
+                    allowTaint: true,
+                    backgroundColor: "#0f172a",
+                })
+
+                const link = document.createElement("a")
+                link.href = canvas.toDataURL("image/png")
+                link.download = `${getFileName()}.png`
+                link.click()
+            } finally {
+                removeButtons.forEach((btn) => (btn.style.display = ""))
+                rowHighlights.forEach((overlay) => (overlay.style.display = ""))
+            }
+
             setOpen(false)
         }
 
@@ -572,36 +596,63 @@ function MySched() {
             const table = document.querySelector(".weekly_table")
             if (!table) return
 
-            // Increase scale for better resolution
-            const canvas = await html2canvas(table, {
-                scale: 3, // ⬅️ Try 2 or even 3 for sharper rendering
-                useCORS: true // if you have external images/fonts
-            })
+            // Hide remove buttons & row highlights before capturing
+            const removeButtons = table.querySelectorAll(".remove-button")
+            const rowHighlights = table.querySelectorAll(".row-highlight-overlay")
+            removeButtons.forEach((btn) => (btn.style.display = "none"))
+            rowHighlights.forEach((overlay) => (overlay.style.display = "none"))
 
-            const imgData = canvas.toDataURL("image/png")
+            try {
+                const canvas = await html2canvas(table, {
+                    scale: 3,
+                    useCORS: true,
+                    allowTaint: true,
+                    backgroundColor: "#0f172a",
+                })
 
-            const pdf = new jsPDF("landscape", "pt", "a4")
-            const pageWidth = pdf.internal.pageSize.getWidth()
-            const pageHeight = pdf.internal.pageSize.getHeight()
+                const imgData = canvas.toDataURL("image/png")
 
-            // Calculate image dimensions while preserving aspect ratio
-            const imgWidth = pageWidth
-            const imgHeight = (canvas.height * imgWidth) / canvas.width
+                const pdf = new jsPDF("landscape", "pt", "a4")
+                const pageWidth = pdf.internal.pageSize.getWidth()
+                const pageHeight = pdf.internal.pageSize.getHeight()
 
-            pdf.addImage(imgData, "PNG", 0, 0, imgWidth, imgHeight)
-            pdf.save("timetable.pdf")
+                // Calculate image dimensions with aspect ratio and fit inside page
+                let imgWidth = pageWidth
+                let imgHeight = (canvas.height * imgWidth) / canvas.width
+
+                if (imgHeight > pageHeight) {
+                    imgHeight = pageHeight
+                    imgWidth = (canvas.width * imgHeight) / canvas.height
+                }
+
+                // Center image
+                const x = (pageWidth - imgWidth) / 2
+                const y = (pageHeight - imgHeight) / 2
+
+                pdf.addImage(imgData, "PNG", x, y, imgWidth, imgHeight)
+
+                pdf.save(`${getFileName()}.pdf`)
+            } finally {
+                removeButtons.forEach((btn) => (btn.style.display = ""))
+                rowHighlights.forEach((overlay) => (overlay.style.display = ""))
+            }
+
             setOpen(false)
         }
 
         return (
             <div className={`fab_container ${open ? "open" : ""}`}>
-                <div className="fab_actions">
-                    <button className="fab_action" onClick={exportAsImage}>PNG</button>
-                    <button className="fab_action" onClick={exportAsPDF}>PDF</button>
-                </div>
                 <button className="fab_main" onClick={() => setOpen(!open)}>
-                    <img src={img.download} alt="download" />
+                    <img src={img.download || "/placeholder.svg"} alt="download" />
                 </button>
+                <div className="fab_actions">
+                    <button className="fab_action" onClick={exportAsImage}>
+                        PNG
+                    </button>
+                    <button className="fab_action" onClick={exportAsPDF}>
+                        PDF
+                    </button>
+                </div>
             </div>
         )
     }
@@ -1396,7 +1447,6 @@ function MySched() {
                                                     })()}
                                             </tbody>
                                         </table>
-                                        {ExportFAB()}
                                     </div>
                                 ) : (
                                     <div className="placeholder_container">
@@ -1410,6 +1460,7 @@ function MySched() {
                     </div>
                 )}
             </div>
+            <ExportFAB tables={tables} selectedTableIndex={selectedTableIndex} />
         </div>
     );
 }
