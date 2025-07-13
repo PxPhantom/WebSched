@@ -211,16 +211,95 @@
 
 .setting-input.error {
   border: 1px solid #ef4444;
+  background: rgba(239, 68, 68, 0.08);
   box-shadow:
     0 0 0 2px rgba(239, 68, 68, 0.25),
     0 0 12px rgba(239, 68, 68, 0.5);
 }
 
+.setting-input.valid {
+  border: 1px solid #22c55e; /* Tailwind green-500 */
+  box-shadow:
+    0 0 0 1px #22c55e,
+    0 0 6px rgba(34, 197, 94, 0.6),
+    0 0 20px rgba(34, 197, 94, 0.2);
+  background-color: rgba(34, 197, 94, 0.05); /* very subtle green tint */
+  transition: all 0.3s ease;
+}
+
+.setting-input.valid:focus {
+  animation: pulse-valid 1s ease-out;
+  outline: none;
+}
+
+.save-btn:disabled.valid {
+  opacity: 1;
+  border-color: #27ae60;
+  background-color: #2ecc71;
+  color: white;
+}
+
+/* Optional subtle pulse animation */
+@keyframes pulse-valid {
+  0% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(34, 197, 94, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+  }
+}
+
+.setting-input.valid:focus {
+  animation: pulse-valid 1s ease-out;
+}
+
+
 .error-text {
+  min-height: 1.5rem;
   margin-top: 0.5rem;
-  color: #f87171;
+  padding: 0.5rem 0.75rem;
+  color: #fecaca; /* soft red text */
   font-size: 0.875rem;
   font-weight: 500;
+  background: rgba(248, 113, 113, 0.1); /* light red tint */
+  border: 1px solid rgba(248, 113, 113, 0.3); /* red border */
+  border-radius: 0.5rem;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  transition: all 0.25s ease;
+  animation: slideFadeIn 0.3s ease;
+  color: #e74c3c;
+  font-size: 0.9rem;
+  min-height: 1.2rem;
+  opacity: 1;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  transform: translateY(0);
+}
+
+.error-text.hidden {
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+}
+
+.error-text:hover {
+  background: rgba(248, 113, 113, 0.15);
+  border-color: rgba(248, 113, 113, 0.6);
+  box-shadow: 0 4px 10px rgba(248, 113, 113, 0.25);
+}
+
+@keyframes slideFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .save-btn {
@@ -307,12 +386,6 @@
   font-size: 1.125rem;
 }
 
-.error-text {
-  color: #f87171;
-  font-size: 0.875rem;
-  margin-top: 0.25rem;
-}
-
 .success-toast {
   position: fixed;
   top: 1rem;
@@ -344,6 +417,82 @@
 .success-toast.hidden {
   opacity: 0;
   pointer-events: none;
+}
+
+/* Modal Overlay */
+.confirm-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.confirm-modal {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 16px;
+  padding: 2rem;
+  max-width: 400px;
+  width: 90%;
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  text-align: center;
+  color: #fff;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.confirm-modal h2 {
+  margin-bottom: 1rem;
+}
+
+.confirm-modal p {
+  margin-bottom: 2rem;
+  font-size: 1.1rem;
+  color: #e0e0e0;
+}
+
+.confirm-modal .button-group {
+  display: flex;
+  justify-content: space-around;
+}
+
+.confirm-modal .btn-cancel {
+  padding: 0.5rem 1.5rem;
+  font-size: 1rem;
+  border-radius: 8px;
+  cursor: pointer;
+  background-color: rgba(255, 255, 255, 0.25);
+  border: none;
+  color: #fff;
+  transition: background-color 0.3s ease;
+}
+
+.confirm-modal .btn-cancel:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.45);
+}
+
+.confirm-modal .btn-delete {
+  padding: 0.5rem 1.5rem;
+  font-size: 1rem;
+  border-radius: 8px;
+  cursor: pointer;
+  background-color: #e53e3e;
+  border: none;
+  color: white;
+  transition: background-color 0.3s ease;
+}
+
+.confirm-modal .btn-delete:hover:not(:disabled) {
+  background-color: #c53030;
+}
+
+.confirm-modal button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 @keyframes slideFadeIn {

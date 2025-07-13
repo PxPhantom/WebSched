@@ -7,25 +7,38 @@ from .serializers import UserSerializer
 from rest_framework import status
 from django.contrib.auth.hashers import check_password
 from rest_framework.decorators import api_view
+from rest_framework.decorators import permission_classes
 
 class CreateUserView(generics.CreateAPIView):
     queryset = User.objects.all()
     serializer_class = UserSerializer
     permission_classes = [AllowAny]
+    def perform_create(self, serializer):
+        print("CREATING USER WITH EMAIL:", serializer.validated_data['email'])
+        return super().perform_create(serializer)
 
 @api_view(['POST'])
+@permission_classes([AllowAny])
 def check_availability(request):
     username = request.data.get('username')
     email = request.data.get('email')
-    current_user = request.user
+    current_user = request.user if request.user.is_authenticated else None
 
-    if username and User.objects.filter(username=username).exclude(id=current_user.id).exists():
-        return Response({'username': 'Username is already taken.'}, status=status.HTTP_400_BAD_REQUEST)
+    if username:
+        qs = User.objects.filter(username__iexact=username)
+        if current_user:
+            qs = qs.exclude(id=current_user.id)
+        if qs.exists():
+            return Response({'username': 'Username is already taken.'}, status=status.HTTP_400_BAD_REQUEST)
 
-    if email and User.objects.filter(email=email).exclude(id=current_user.id).exists():
-        return Response({'email': 'Email is already in use.'}, status=status.HTTP_400_BAD_REQUEST)
+    if email:
+        qs = User.objects.filter(email__iexact=email)
+        if current_user:
+            qs = qs.exclude(id=current_user.id)
+        if qs.exists():
+            return Response({'email': 'Email is already in use.'}, status=status.HTTP_400_BAD_REQUEST)
 
-    return Response({'detail': 'Available'})
+    return Response({'detail': 'Available'}, status=status.HTTP_200_OK)
 
 # Get current user info
 class CurrentUserView(APIView):

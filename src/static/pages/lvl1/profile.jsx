@@ -7,7 +7,7 @@ import api from "../../api.js";
 
 function Profile() {
   const navigate = useNavigate();
-  const [errorMessages, setErrorMessages] = useState({ username: '', email: '' });
+  const [errorMessages, setErrorMessages] = useState({ username: [], email: [] });
   const [userData, setUserData] = useState({ username: '', email: '' });
   const [formData, setFormData] = useState({
     username: '',
@@ -21,16 +21,100 @@ function Profile() {
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
   const [successField, setSuccessField] = useState('');
+  const [usernameAvailable, setUsernameAvailable] = useState(false);
+  const [emailAvailable, setEmailAvailable] = useState(false);
+  const [passwordErrors, setPasswordErrors] = useState({ newPassword: [], confirmPassword: [] });
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  function ConfirmModal({ isOpen, title, message, onConfirm, onCancel, loading }) {
+    if (!isOpen) return null;
+
+    const onModalClick = (e) => {
+      e.stopPropagation();
+    };
+
+    return (
+      <div className="confirm-modal-overlay" onClick={onCancel}>
+        <div className="confirm-modal" onClick={onModalClick}>
+          <h2>{title || "Confirm Action"}</h2>
+          <p>{message || "Are you sure?"}</p>
+          <div className="button-group">
+            <button
+              className="btn-cancel"
+              onClick={onCancel}
+              disabled={loading}
+            >
+              Cancel
+            </button>
+            <button
+              className="btn-delete"
+              onClick={onConfirm}
+              disabled={loading}
+            >
+              {loading ? "Deleting..." : "Delete"}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const handleDelete = async () => {
+    setIsDeleting(true);
+    try {
+      await api.delete("/api/user/delete-account/");
+      alert("Your account has been deleted.");
+      localStorage.clear();
+      navigate("/login");
+    } catch (error) {
+      console.error("Error deleting account:", error);
+      const errMsg = error.response?.data?.detail || "Failed to delete account.";
+      alert(errMsg);
+    } finally {
+      setIsDeleting(false);
+      setShowDeleteModal(false);
+    }
+  };
+
+  // Replace your validatePassword with this:
+  const validatePassword = (val) => {
+    const errors = [];
+    if (val.length < 8) errors.push("Password must be at least 8 characters.");
+    if (!/\d/.test(val)) errors.push("Password must include at least one number.");
+    if (!/[!@#$%^&*(),.?":{}|<>]/.test(val)) errors.push("Password must include at least one special character.");
+    return errors;
+  };
+
+  // Confirm password validation stays the same
+  const validateConfirmPassword = (confirmPassword, newPassword) => {
+    const errors = [];
+    if (confirmPassword !== newPassword) errors.push("Passwords do not match.");
+    return errors;
+  };
+
+  // Fix: check length of errorMessages array
+  const isUsernameValid =
+    formData.username.trim().length >= 4 &&
+    formData.username !== userData.username &&
+    errorMessages.username.length === 0;
+
+  const isEmailValid =
+    formData.email.trim().length > 0 &&
+    formData.email !== userData.email &&
+    errorMessages.email.length === 0;
 
   const checkAvailability = async (field, value) => {
     try {
       const payload = { [field]: value };
       await api.post('/api/user/check-availability/', payload);
-      setErrorMessages(prev => ({ ...prev, [field]: '' }));
+      // Fix: clear errors on success
+      setErrorMessages(prev => ({ ...prev, [field]: [] }));
+
       return true;
     } catch (error) {
       const msg = error.response?.data?.[field] || `That ${field} is already taken.`;
-      setErrorMessages(prev => ({ ...prev, [field]: msg }));
+      setErrorMessages(prev => ({ ...prev, [field]: [msg] }));
       return false;
     }
   };
@@ -82,23 +166,19 @@ function Profile() {
 
       // ✅ First, check availability for username/email before trying to update
       if (field === 'username') {
-        const isAvailable = await checkAvailability('username', formData.username);
-        if (!isAvailable) {
+        if (errorMessages.username.length > 0) {
           setLoading(false);
           return;
         }
         endpoint = '/api/user/update-username/';
         requestBody = { username: formData.username };
-
       } else if (field === 'email') {
-        const isAvailable = await checkAvailability('email', formData.email);
-        if (!isAvailable) {
+        if (errorMessages.email.length > 0) {
           setLoading(false);
           return;
         }
         endpoint = '/api/user/update-email/';
         requestBody = { email: formData.email };
-
       } else if (field === 'password') {
         // ✅ Password does not need availability check
         if (!formData.currentPassword || !formData.newPassword || !formData.confirmPassword) {
@@ -152,9 +232,36 @@ function Profile() {
     navigate("/logout");
   };
 
-  const handleDelete = () => {
-    alert("Delete Function Here Line 166");
-  };
+  useEffect(() => {
+    const value = formData.username.trim();
+
+    if (value === userData.username || value.length < 4) {
+      // Don't overwrite manual "Username is unchanged." message
+      return;
+    }
+
+    const timeout = setTimeout(async () => {
+      const available = await checkAvailability("username", value);
+      if (!available) return;
+    }, 500);
+
+    return () => clearTimeout(timeout);
+  }, [formData.username, userData.username]);
+
+  useEffect(() => {
+    const email = formData.email.trim();
+    if (email === userData.email || email.length === 0) {
+      setErrorMessages(prev => ({ ...prev, email: [] }));
+      return;
+    }
+
+    const timeout = setTimeout(async () => {
+      const available = await checkAvailability("email", email);
+      if (!available) return;
+    }, 500); // debounce
+
+    return () => clearTimeout(timeout);
+  }, [formData.email, userData.email]);
 
   return (
     <div className="profile-page">
@@ -181,13 +288,29 @@ function Profile() {
                   <input
                     type="text"
                     placeholder="Enter new username"
-                    className={`setting-input ${errorMessages.username ? 'error' : ''}`}
+                    className={`setting-input ${formData.username.trim().length < 4 || errorMessages.username.length > 0 ? 'error' :
+                      formData.username !== userData.username && usernameAvailable ? 'valid' : ''
+                      }`}
                     value={formData.username}
                     onChange={(e) => {
-                      setFormData(prev => ({ ...prev, username: e.target.value }));
-                      setErrorMessages(prev => ({ ...prev, username: '' }));
-                    }}
+                      const newValue = e.target.value;
+                      setFormData(prev => ({ ...prev, username: newValue }));
 
+                      const errors = [];
+                      if (newValue === userData.username) errors.push("Username is unchanged.");
+                      if (newValue.trim().length < 4) errors.push("Username must be at least 4 characters.");
+
+                      setErrorMessages(prev => ({ ...prev, username: errors }));
+                      setUsernameAvailable(true); // reset availability on change
+                    }}
+                    onBlur={() => {
+                      if (formData.username.trim() === '') {
+                        // Reset to last saved username if input is empty on blur
+                        setFormData(prev => ({ ...prev, username: userData.username }));
+                        setErrorMessages(prev => ({ ...prev, username: [] }));
+                        setUsernameAvailable(true);
+                      }
+                    }}
                   />
                   <button
                     className="save-btn"
@@ -195,14 +318,19 @@ function Profile() {
                     disabled={
                       isSavingUsername ||
                       formData.username === userData.username ||
-                      !!errorMessages.username
+                      errorMessages.username.length > 0 ||
+                      formData.username.trim() === ""
                     }
                   >
                     {isSavingUsername ? <>Saving<span className="wait_spin"></span></> : 'Save'}
                   </button>
                 </div>
-                {errorMessages.username && (
-                  <div className="error-text">{errorMessages.username}</div>
+                {errorMessages.username.length > 0 && (
+                  <div className="error-text">
+                    {errorMessages.username.map((err, i) => (
+                      <div key={i}>{err}</div>
+                    ))}
+                  </div>
                 )}
                 {successMessage && successField === 'username' && (
                   <div className="success-toast inline">
@@ -224,11 +352,20 @@ function Profile() {
                   <input
                     type="email"
                     placeholder="Enter new email"
-                    className={`setting-input ${errorMessages.email ? 'error' : ''}`}
+                    className={`setting-input ${errorMessages.email.length > 0 ? 'error' : ''} ${isEmailValid && emailAvailable ? 'valid' : ''}`}
                     value={formData.email}
                     onChange={(e) => {
                       setFormData(prev => ({ ...prev, email: e.target.value }));
-                      setErrorMessages(prev => ({ ...prev, email: '' }));
+                      setErrorMessages(prev => ({ ...prev, email: [] }));
+                      setEmailAvailable(true); // reset availability on change
+                    }}
+                    onBlur={() => {
+                      if (formData.email.trim() === '') {
+                        // Reset to last saved email if input is empty on blur
+                        setFormData(prev => ({ ...prev, email: userData.email }));
+                        setErrorMessages(prev => ({ ...prev, email: [] }));
+                        setEmailAvailable(true);
+                      }
                     }}
                   />
                   <button
@@ -237,14 +374,19 @@ function Profile() {
                     disabled={
                       isSavingEmail ||
                       formData.email === userData.email ||
-                      !!errorMessages.email
+                      errorMessages.email.length > 0 ||
+                      formData.email.trim() === ""
                     }
                   >
                     {isSavingEmail ? <>Saving<span className="wait_spin"></span></> : 'Save'}
                   </button>
                 </div>
-                {errorMessages.email && (
-                  <div className="error-text">{errorMessages.email}</div>
+                {errorMessages.email.length > 0 && (
+                  <div className="error-text">
+                    {errorMessages.email.map((err, i) => (
+                      <div key={i}>{err}</div>
+                    ))}
+                  </div>
                 )}
                 {successMessage && successField === 'email' && (
                   <div className="success-toast inline">
@@ -255,6 +397,7 @@ function Profile() {
               </div>
             </div>
 
+            {/* Password Section */}
             {/* Password Section */}
             <div className="setting-card">
               <div className="setting-header">
@@ -269,36 +412,84 @@ function Profile() {
                       placeholder="Current password"
                       className="setting-input"
                       value={formData.currentPassword}
-                      onChange={(e) => setFormData(prev => ({ ...prev, currentPassword: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((prev) => ({ ...prev, currentPassword: e.target.value }))
+                      }
                     />
                   </div>
+                  {/* New Password */}
                   <div className="input-group">
                     <input
                       type="password"
                       placeholder="New password"
-                      className="setting-input"
+                      className={`setting-input ${formData.newPassword.length > 0 && passwordErrors.newPassword.length === 0
+                        ? "valid"
+                        : passwordErrors.newPassword.length > 0
+                          ? "error"
+                          : ""
+                        }`}
                       value={formData.newPassword}
-                      onChange={(e) => setFormData(prev => ({ ...prev, newPassword: e.target.value }))}
+                      onChange={(e) => {
+                        const newPass = e.target.value;
+                        setFormData(prev => ({ ...prev, newPassword: newPass }));
+                        const newPassErrors = validatePassword(newPass);
+                        setPasswordErrors(prev => ({ ...prev, newPassword: newPassErrors }));
+                        const confirmPassErrors = validateConfirmPassword(formData.confirmPassword, newPass);
+                        setPasswordErrors(prev => ({ ...prev, confirmPassword: confirmPassErrors }));
+                      }}
                     />
+                    {passwordErrors.newPassword.length > 0 && (
+                      <div className="error-text">
+                        {passwordErrors.newPassword.map((err, i) => (
+                          <div key={i}>{err}</div>
+                        ))}
+                      </div>
+                    )}
                   </div>
+
+                  {/* Confirm New Password */}
                   <div className="input-group">
                     <input
                       type="password"
                       placeholder="Confirm new password"
-                      className="setting-input"
+                      className={`setting-input ${formData.confirmPassword.length > 0 && passwordErrors.confirmPassword.length === 0
+                        ? "valid"
+                        : passwordErrors.confirmPassword.length > 0
+                          ? "error"
+                          : ""
+                        }`}
                       value={formData.confirmPassword}
-                      onChange={(e) => setFormData(prev => ({ ...prev, confirmPassword: e.target.value }))}
+                      onChange={(e) => {
+                        const confirmPass = e.target.value;
+                        setFormData(prev => ({ ...prev, confirmPassword: confirmPass }));
+
+                        const confirmPassErrors = validateConfirmPassword(confirmPass, formData.newPassword);
+                        setPasswordErrors(prev => ({ ...prev, confirmPassword: confirmPassErrors }));
+                      }}
                     />
+                    {passwordErrors.confirmPassword.length > 0 && (
+                      <div className="error-text">
+                        {passwordErrors.confirmPassword.map((err, i) => (
+                          <div key={i}>{err}</div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <button
                     className="save-btn full-width"
                     onClick={() => handleSave("password")}
                     disabled={isUpdatingPassword}
                   >
-                    {isUpdatingPassword ? <>Updating<span className="wait_spin"></span></> : 'Update Password'}
+                    {isUpdatingPassword ? (
+                      <>
+                        Updating<span className="wait_spin"></span>
+                      </>
+                    ) : (
+                      "Update Password"
+                    )}
                   </button>
                 </div>
-                {successMessage && successField === 'password' && (
+                {successMessage && successField === "password" && (
                   <div className="success-toast inline">
                     <span className="success-icon">✓</span>
                     {successMessage}
@@ -318,7 +509,7 @@ function Profile() {
                   <span className="logout-icon">🚪</span>
                   Logout
                 </button>
-                <button className="delete-btn" onClick={handleDelete}>
+                <button className="delete-btn" onClick={() => setShowDeleteModal(true)}>
                   <span className="delete-icon">🗑️</span>
                   Delete Account
                 </button>
@@ -327,6 +518,14 @@ function Profile() {
           </div>
         </div>
       </div>
+      <ConfirmModal
+        isOpen={showDeleteModal}
+        title="Delete Account?"
+        message="Are you sure you want to delete your account? This action cannot be undone."
+        onCancel={() => setShowDeleteModal(false)}
+        onConfirm={handleDelete}
+        loading={isDeleting}
+      />
     </div>
   );
 }
