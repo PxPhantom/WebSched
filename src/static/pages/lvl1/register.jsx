@@ -15,7 +15,7 @@ export default function Register() {
     const navigate = useNavigate()
     const [showRegPassword, setShowRegPassword] = useState(false)
     const [showRegConfirm, setShowRegConfirm] = useState(false)
-    const [showSuccess, setShowSuccess] = useState(true)
+    const [showSuccess, setShowSuccess] = useState(false)
     const [toast, setToast] = useState(null)
     const [activeModal, setActiveModal] = useState(null)
     const closeModal = () => setActiveModal(null)
