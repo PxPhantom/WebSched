@@ -80,7 +80,7 @@ class TimetableListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Timetable
         fields = [
-            'id', 'table_name', 'timezone', 'start_time', 'end_time',
+            'id', 'table_name', 'timezone', 'start_time', 'end_time', 'interval_minutes',
             'is_24_hour', 'blocks_count', 'created_at', 'updated_at'
         ]
     

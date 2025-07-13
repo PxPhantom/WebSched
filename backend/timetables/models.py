@@ -27,6 +27,8 @@ class Timetable(models.Model):
         (10, "10 minutes"),
         (15, "15 minutes"),
         (30, "30 minutes"),
+        (60, "1 hour"),
+        (120, "2 hours"),
     ]
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="timetables")  # ✅ Add this line
