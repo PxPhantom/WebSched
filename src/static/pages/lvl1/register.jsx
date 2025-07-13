@@ -154,8 +154,6 @@ export default function Register() {
             return showToast("Password must meet all strength requirements.")
         if (password !== confirmPassword) return showToast("Passwords do not match")
         if (!isValidEmailFormat(email)) return showToast("Invalid email format. Please check again.")
-        console.log("Sending email:", email)
-        console.log("Submitted email:", email)
         const usernameAvailable = await checkAvailability("username", username)
         const emailAvailable = await checkAvailability("email", email)
         if (!usernameAvailable || !emailAvailable) return
@@ -166,7 +164,6 @@ export default function Register() {
                 email,
                 password
             })
-            console.log("Backend response:", response.data)
             setShowSuccess(true)
         } catch (error) {
             console.error("Registration error:", error)

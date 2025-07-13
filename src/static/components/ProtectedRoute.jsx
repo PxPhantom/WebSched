@@ -25,7 +25,6 @@ function ProtectedRoute({ children }) {
                 setIsAuthorized(false);
             }
         } catch (error) {
-            console.log("Refresh failed:", error);
             setIsAuthorized(false);
         }
     };
@@ -47,7 +46,6 @@ function ProtectedRoute({ children }) {
                 setIsAuthorized(true);
             }
         } catch (error) {
-            console.log("Decode failed:", error);
             setIsAuthorized(false);
         }
     };
