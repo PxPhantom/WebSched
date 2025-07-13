@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
-import api from "../../api" // Make sure your api.js is working
+import api from "../../api"
 
 import mailIcon from "../../font/enve_icon.svg"
 import lockIcon from "../../font/lock_icon.svg"
@@ -22,8 +22,24 @@ export default function Register() {
     const [password, setPassword] = useState("")
     const [confirmPassword, setConfirmPassword] = useState("")
 
+    const [passwordValidations, setPasswordValidations] = useState({
+        length: false,
+        number: false,
+        specialChar: false,
+    });
+
     const handleSubmit = async (e) => {
         e.preventDefault();
+
+        if (username.length < 4) {
+            alert("Username must be at least 4 characters long.");
+            return;
+        }
+
+        if (!passwordValidations.length || !passwordValidations.number || !passwordValidations.specialChar) {
+            alert("Password must meet all strength requirements.");
+            return;
+        }
 
         if (password !== confirmPassword) {
             alert("Passwords do not match");
@@ -43,6 +59,7 @@ export default function Register() {
             alert("Registration failed. Please try again.");
         }
     };
+
     if (showSuccess) {
         return <RegisterSuccess onContinue={() => navigate("/login")} />
     }
@@ -86,7 +103,15 @@ export default function Register() {
                                 placeholder="Enter your password"
                                 className="auth-input"
                                 value={password}
-                                onChange={(e) => setPassword(e.target.value)}
+                                onChange={(e) => {
+                                    const val = e.target.value;
+                                    setPassword(val);
+                                    setPasswordValidations({
+                                        length: val.length >= 8,
+                                        number: /\d/.test(val),
+                                        specialChar: /[!@#$%^&*(),.?":{}|<>]/.test(val),
+                                    });
+                                }}
                                 required
                             />
                             <img
@@ -96,6 +121,7 @@ export default function Register() {
                                 onClick={() => setShowRegPassword((v) => !v)}
                             />
                         </div>
+
                         <div className="input-icon-group">
                             <img src={lockIcon} alt="lock" className="input-icon" />
                             <input
@@ -112,6 +138,19 @@ export default function Register() {
                                 className="input-icon eye"
                                 onClick={() => setShowRegConfirm((v) => !v)}
                             />
+                        </div>
+                    </div>
+
+                    {/* ✅ Password validation feedback */}
+                    <div className="setting-content">
+                        <div style={{ color: passwordValidations.length ? "green" : "red" }}>
+                            {passwordValidations.length ? "✅" : "❌"} At least 8 characters
+                        </div>
+                        <div style={{ color: passwordValidations.number ? "green" : "red" }}>
+                            {passwordValidations.number ? "✅" : "❌"} Contains a number
+                        </div>
+                        <div style={{ color: passwordValidations.specialChar ? "green" : "red" }}>
+                            {passwordValidations.specialChar ? "✅" : "❌"} Contains a special character
                         </div>
                     </div>
 
