@@ -34,6 +34,7 @@ function Routing() {
         <Route path="/register" element={<RegisterAndLogout />} />
         <Route path="/login" element={<Login />} />
         <Route path="/forgotPass" element={<ForgotPass />} />
+        <Route path="/reset-password" element={<ForgotPass />} />
         <Route path="/logout" element={<Logout />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

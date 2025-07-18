@@ -10,6 +10,10 @@ class UserSerializer(serializers.ModelSerializer):
             "password": {"write_only": True},
             "email": {"required": True}
         }
+    def validate_email(self, value):
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("This email is already registered.")
+        return value
 
     def create(self, validated_data):
         user = User.objects.create_user(

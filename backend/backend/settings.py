@@ -31,6 +31,14 @@ SECRET_KEY = 'django-insecure-_n4ud7lw++k1d-#7gr1s_f%k-431!bi-%sn)*@mw=pmi6+p&1w
 DEBUG = True
 
 ALLOWED_HOSTS = ['*']
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "https://websched.pages.dev/")
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = 'noreply.websched@gmail.com'
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD")
+DEFAULT_FROM_EMAIL = 'WebSched <noreply.websched@gmail.com>'
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (

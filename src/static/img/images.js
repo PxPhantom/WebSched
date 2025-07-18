@@ -7,6 +7,7 @@ import save from '../img/save.png';
 import edit from '../img/edit.png';
 import create from '../img/create_table.png';
 import download from '../img/download.png';
+import import_file from '../img/import_file.png';
 export {
     error,
     logo,
@@ -16,5 +17,6 @@ export {
     save,
     edit,
     create,
+    import_file,
     download
 };

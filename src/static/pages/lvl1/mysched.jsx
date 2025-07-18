@@ -1,12 +1,16 @@
 "use client"
 
-import { useState, useEffect, useRef, useCallback } from "react"
+import { useState, useEffect, useRef, useCallback, useMemo } from "react"
 import "../../css/mysched.css"
 import html2canvas from "html2canvas"
-import { jsPDF } from "jspdf"
+import { PDFDocument, PDFName, PDFString } from 'pdf-lib'
 import Header from "./header.jsx"
 import * as img from "../../img/images.js"
+import extractChunks from "png-chunks-extract"
+import encodeChunks from "png-chunks-encode"
 import { timetableAPI } from "./api-utils.js"
+import { showToast } from '../../components/toastq.jsx';
+import '../../css/toast.css';
 
 function MySched() {
     const [currentTime, setCurrentTime] = useState("")
@@ -39,7 +43,20 @@ function MySched() {
     const [isDraggingVertical, setIsDraggingVertical] = useState(false)
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [pendingDeleteIndex, setPendingDeleteIndex] = useState(null);
-    
+    const [isDraggingFile, setIsDraggingFile] = useState(false)
+    const [isOverDropZone, setIsOverDropZone] = useState(false)
+    const dropZoneRef = useRef(null)
+    const [validationResult, setValidationResult] = useState(null)
+    const [showOverlay, setShowOverlay] = useState(false)
+    const [fileToImport, setFileToImport] = useState(null)
+    const overlayTimerRef = useRef(null)
+    const dropHandledRef = useRef(false);
+    const [backendTimetables, setBackendTimetables] = useState([]);
+    const [isDuplicate, setIsDuplicate] = useState(false);
+    const [toast, setToast] = useState(null);
+    const fileInputRef = useRef(null);
+    const [isDeleting, setIsDeleting] = useState(false);
+
     // New state for API integration
     const [isLoading, setIsLoading] = useState(false)
     const [saveStatus, setSaveStatus] = useState("")
@@ -47,8 +64,11 @@ function MySched() {
     const loadTimetablesFromBackend = useCallback(async () => {
         try {
             setIsLoading(true)
-            const backendTimetables = await timetableAPI.getAllTimetables()
-
+            const backendTimetables = await timetableAPI.getAllTimetables();
+            const fullTimetables = await Promise.all(
+                backendTimetables.map(t => timetableAPI.getTimetable(t.id))
+            );
+            setBackendTimetables(fullTimetables); // ✅ This won't crash now
             const frontendTables = backendTimetables.map((backendTable) => {
                 const converted = timetableAPI.convertFromBackend(backendTable)
                 return converted.table
@@ -143,11 +163,13 @@ function MySched() {
             if (table.id) {
                 // Update existing timetable
                 console.log("🚀 Updating existing timetable with ID:", table.id)
-                savedTable = await timetableAPI.updateTimetable(table.id, safeTable, placedBlocks)
+                savedTable = await timetableAPI.updateTimetable(table.id, safeTable, placedBlocks);
+                await loadTimetablesFromBackend();
             } else {
                 // Create new timetable
                 console.log("🚀 Creating new timetable")
-                savedTable = await timetableAPI.createTimetable(safeTable, placedBlocks)
+                savedTable = await timetableAPI.createTimetable(safeTable, placedBlocks);
+                await loadTimetablesFromBackend();
             }
 
             // Update the table with the backend ID
@@ -170,32 +192,35 @@ function MySched() {
     }
 
     const deleteTimetableFromBackend = async (tableIndex) => {
+        if (isDeleting) return;
+        setIsDeleting(true);
+
         try {
-            const table = tables[tableIndex]
-            if (table.id) {
-                await timetableAPI.deleteTimetable(table.id)
+            const table = tables[tableIndex];
+            if (table?.id) {
+                await timetableAPI.deleteTimetable(table.id);
             }
 
-            // Remove from frontend
-            setTables((prev) => prev.filter((_, index) => index !== tableIndex))
+            setTables((prev) => prev.filter((_, index) => index !== tableIndex));
 
-            // Reset UI state if this was the selected table
             if (selectedTableIndex === tableIndex) {
-                setSelectedTableIndex(null)
-                setCurrentTable(null)
-                setPlacedBlocks({})
-                setIsTableSaved(false)
-                setBlocks([])
+                setSelectedTableIndex(null);
+                setCurrentTable(null);
+                setPlacedBlocks({});
+                setIsTableSaved(false);
+                setBlocks([]);
             }
 
-            setSaveStatus("Timetable deleted successfully!")
-            setTimeout(() => setSaveStatus(""), 3000)
+            setSaveStatus("Timetable deleted successfully!");
+            setTimeout(() => setSaveStatus(""), 3000);
         } catch (error) {
-            console.error("Failed to delete timetable:", error)
-            setSaveStatus("Failed to delete timetable")
-            setTimeout(() => setSaveStatus(""), 5000)
+            console.error("Failed to delete timetable:", error);
+            setSaveStatus("Failed to delete timetable");
+            setTimeout(() => setSaveStatus(""), 5000);
+        } finally {
+            setIsDeleting(false);
         }
-    }
+    };
 
     const isInvalidTimeRange = (table) => {
         const start = table.startHour * 60 + table.startMinute
@@ -561,6 +586,13 @@ function MySched() {
         const lowerName = name.trim().toLowerCase();
         return tables.some((t, i) => i !== currentIndex && t.name.trim().toLowerCase() === lowerName);
     }
+    const generateExportMetadata = (table, placedBlocks) => ({
+        type: "WebSchedTimetable",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        table,
+        placedBlocks
+    })
 
     function ExportFAB({ tables, selectedTableIndex }) {
         const [open, setOpen] = useState(false)
@@ -570,47 +602,76 @@ function MySched() {
         }
 
         const exportAsImage = async () => {
-            const table = document.querySelector(".weekly_table")
-            if (!table) return
+            const tableEl = document.querySelector(".weekly_table")
+            if (!tableEl) return
 
-            // Hide remove buttons & row highlights before capturing
-            const removeButtons = table.querySelectorAll(".remove-button")
-            const rowHighlights = table.querySelectorAll(".row-highlight-overlay")
+            const removeButtons = tableEl.querySelectorAll(".remove-button")
+            const rowHighlights = tableEl.querySelectorAll(".row-highlight-overlay")
             removeButtons.forEach((btn) => (btn.style.display = "none"))
             rowHighlights.forEach((overlay) => (overlay.style.display = "none"))
 
             try {
-                const canvas = await html2canvas(table, {
+                const canvas = await html2canvas(tableEl, {
                     scale: 2,
                     useCORS: true,
                     allowTaint: true,
                     backgroundColor: "#0f172a",
                 })
 
+                const dataURL = canvas.toDataURL("image/png")
+                const binary = atob(dataURL.split(",")[1])
+                const byteArray = new Uint8Array(binary.length)
+                for (let i = 0; i < binary.length; i++) {
+                    byteArray[i] = binary.charCodeAt(i)
+                }
+
+                const chunks = extractChunks(byteArray)
+                const metadata = generateExportMetadata(tables[selectedTableIndex], placedBlocks)
+
+                // Manual tEXt chunk creator (no external dependency)
+                const createTextChunk = (keyword, text) => {
+                    const keywordBytes = new TextEncoder().encode(keyword)
+                    const nullSeparator = new Uint8Array([0])
+                    const textBytes = new TextEncoder().encode(text)
+
+                    const data = new Uint8Array(keywordBytes.length + 1 + textBytes.length)
+                    data.set(keywordBytes, 0)
+                    data.set(nullSeparator, keywordBytes.length)
+                    data.set(textBytes, keywordBytes.length + 1)
+
+                    return {
+                        name: "tEXt",
+                        data,
+                    }
+                }
+                const textChunk = createTextChunk("sched-meta", JSON.stringify(metadata))
+
+                const newChunks = [...chunks.slice(0, -1), textChunk, chunks[chunks.length - 1]]
+                const encoded = encodeChunks(newChunks)
+
+                const blob = new Blob([encoded], { type: "image/png" })
                 const link = document.createElement("a")
-                link.href = canvas.toDataURL("image/png")
+                link.href = URL.createObjectURL(blob)
                 link.download = `${getFileName()}.png`
                 link.click()
             } finally {
                 removeButtons.forEach((btn) => (btn.style.display = ""))
                 rowHighlights.forEach((overlay) => (overlay.style.display = ""))
+                setOpen(false)
             }
-
-            setOpen(false)
         }
 
         const exportAsPDF = async () => {
-            const table = document.querySelector(".weekly_table")
-            if (!table) return
+            const tableEl = document.querySelector(".weekly_table")
+            if (!tableEl) return
 
-            // Hide remove buttons & row highlights before capturing
-            const removeButtons = table.querySelectorAll(".remove-button")
-            const rowHighlights = table.querySelectorAll(".row-highlight-overlay")
+            const removeButtons = tableEl.querySelectorAll(".remove-button")
+            const rowHighlights = tableEl.querySelectorAll(".row-highlight-overlay")
             removeButtons.forEach((btn) => (btn.style.display = "none"))
             rowHighlights.forEach((overlay) => (overlay.style.display = "none"))
 
             try {
-                const canvas = await html2canvas(table, {
+                const canvas = await html2canvas(tableEl, {
                     scale: 3,
                     useCORS: true,
                     allowTaint: true,
@@ -618,33 +679,47 @@ function MySched() {
                 })
 
                 const imgData = canvas.toDataURL("image/png")
+                const metadata = generateExportMetadata(tables[selectedTableIndex], placedBlocks)
 
-                const pdf = new jsPDF("landscape", "pt", "a4")
-                const pageWidth = pdf.internal.pageSize.getWidth()
-                const pageHeight = pdf.internal.pageSize.getHeight()
+                const pdfDoc = await PDFDocument.create()
+                const page = pdfDoc.addPage([canvas.width, canvas.height])
+                const pngImage = await pdfDoc.embedPng(imgData)
 
-                // Calculate image dimensions with aspect ratio and fit inside page
-                let imgWidth = pageWidth
-                let imgHeight = (canvas.height * imgWidth) / canvas.width
+                page.drawImage(pngImage, {
+                    x: 0,
+                    y: 0,
+                    width: canvas.width,
+                    height: canvas.height,
+                })
 
-                if (imgHeight > pageHeight) {
-                    imgHeight = pageHeight
-                    imgWidth = (canvas.width * imgHeight) / canvas.height
-                }
+                // ✅ Embed standard + custom metadata manually (works in pdf-lib v1.17.1)
+                const metadataString = PDFString.of(JSON.stringify(metadata))
 
-                // Center image
-                const x = (pageWidth - imgWidth) / 2
-                const y = (pageHeight - imgHeight) / 2
+                const infoDictRef = pdfDoc.context.nextRef()
+                const infoDictMap = pdfDoc.context.obj({
+                    Title: PDFString.of(getFileName()),
+                    Producer: PDFString.of("WebSched"),
+                    CreationDate: PDFString.fromDate(new Date()),
+                    Subject: PDFString.of("WebSched Export"),
+                    Keywords: PDFString.of("WebSched, timetable, export"),
+                    SchedMeta: metadataString, // ✅ Your invisible JSON metadata
+                })
 
-                pdf.addImage(imgData, "PNG", x, y, imgWidth, imgHeight)
+                pdfDoc.context.assign(infoDictRef, infoDictMap)
+                pdfDoc.catalog.set(PDFName.of("Info"), infoDictRef)
 
-                pdf.save(`${getFileName()}.pdf`)
+                const pdfBytes = await pdfDoc.save()
+                const blob = new Blob([pdfBytes], { type: "application/pdf" })
+
+                const link = document.createElement("a")
+                link.href = URL.createObjectURL(blob)
+                link.download = `${getFileName()}.pdf`
+                link.click()
             } finally {
                 removeButtons.forEach((btn) => (btn.style.display = ""))
                 rowHighlights.forEach((overlay) => (overlay.style.display = ""))
+                setOpen(false)
             }
-
-            setOpen(false)
         }
 
         return (
@@ -664,10 +739,263 @@ function MySched() {
         )
     }
 
+    async function checkFileForSchedMeta(file) {
+        const fileType = file.type;
+
+        if (fileType === "image/png") {
+            try {
+                const buffer = await file.arrayBuffer();
+                const bytes = new Uint8Array(buffer);
+                const chunks = extractChunks(bytes);
+                const textChunk = chunks.find(
+                    (chunk) =>
+                        chunk.name === "tEXt" &&
+                        new TextDecoder().decode(chunk.data).includes("sched-meta")
+                );
+
+                if (textChunk) {
+                    const raw = new TextDecoder().decode(textChunk.data);
+                    const json = raw.split("\x00")[1];
+                    const parsed = JSON.parse(json);
+
+                    if (
+                        parsed.type === "WebSchedTimetable" &&
+                        parsed.version === 1 &&
+                        parsed.table &&
+                        parsed.placedBlocks
+                    ) {
+                        return {
+                            isValid: true,
+                            fileType: "PNG",
+                            timetable: parsed.table,
+                            placedBlocks: parsed.placedBlocks,
+                        };
+                    }
+                }
+
+                showToast("No valid WebSched metadata found in PNG file.", "error");
+                return {
+                    isValid: false,
+                    fileType: "PNG",
+                };
+            } catch (err) {
+                showToast("Failed to process PNG:", err);
+                showToast("Failed to read metadata from PNG file.", "error");
+                return {
+                    isValid: false,
+                    fileType: "PNG",
+                };
+            }
+        }
+
+        if (fileType === "application/pdf" || file.name.endsWith(".pdf")) {
+            try {
+                const buffer = await file.arrayBuffer();
+                const pdfDoc = await PDFDocument.load(buffer);
+
+                const infoRef = pdfDoc.catalog.get(PDFName.of("Info"));
+                if (!infoRef) {
+                    showToast("PDF not recognized.", "error");
+                    return { isValid: false, fileType: "PDF" };
+                }
+
+                const infoDict = pdfDoc.context.lookup(infoRef);
+                const schedMetaRaw = infoDict.get(PDFName.of("SchedMeta"));
+
+                if (!schedMetaRaw) {
+                    showToast("[PDF] ❌ No /SchedMeta field found in Info dictionary.");
+                    showToast("No WebSched metadata found in PDF.", "error");
+                    return { isValid: false, fileType: "PDF" };
+                }
+
+                const rawString = schedMetaRaw.decodeText?.() || schedMetaRaw.value || "";
+                const cleaned = rawString
+                    .replace(/\\\)/g, ")")
+                    .replace(/\\\(/g, "(")
+                    .replace(/\\\\/g, "\\");
+
+                console.log("[PDF] ✅ Raw SchedMeta metadata string:", cleaned);
+
+                const parsed = JSON.parse(cleaned);
+                console.log("[PDF] ✅ Parsed JSON:", parsed);
+
+                if (
+                    parsed.type === "WebSchedTimetable" &&
+                    parsed.version === 1 &&
+                    parsed.table &&
+                    parsed.placedBlocks
+                ) {
+                    return {
+                        isValid: true,
+                        fileType: "PDF",
+                        timetable: parsed.table,
+                        placedBlocks: parsed.placedBlocks,
+                    };
+                } else {
+                    showToast("[PDF] ❌ Metadata found but missing expected fields:", parsed);
+                    showToast("Invalid WebSched metadata format in PDF.", "error");
+                }
+
+                return { isValid: false, fileType: "PDF" };
+            } catch (err) {
+                console.error("[PDF] ❌ Failed to parse metadata from PDF:", err);
+                showToast("Failed to read metadata from PDF file.", "error");
+                return { isValid: false, fileType: "PDF" };
+            }
+        }
+
+        showToast("Unsupported file type. Only PNG or PDF allowed.", "error");
+        return {
+            isValid: false,
+            fileType: "Unsupported",
+        };
+    }
+
+    useEffect(() => {
+        let dragCounter = 0;
+
+        const handleDragEnter = (e) => {
+            if (e.dataTransfer?.items?.length > 0) {
+                dragCounter++;
+                setIsDraggingFile(true);
+                console.log("[Global] Dragging started (dragCounter:", dragCounter, ")");
+            }
+        };
+
+        const handleDragLeave = (e) => {
+            dragCounter--;
+            console.log("[Global] Dragging left (dragCounter:", dragCounter, ")");
+            if (dragCounter <= 0) {
+                setIsDraggingFile(false);
+                setIsOverDropZone(false);
+                console.log("[Global] Dragging ended");
+            }
+        };
+
+        const handleDrop = (e) => {
+            e.preventDefault();
+
+            if (dropHandledRef.current) {
+                console.log("[Global] Drop already handled by DropZone — skipping");
+                dropHandledRef.current = false;
+                return;
+            }
+
+            const dropTarget = e.target;
+            console.log("[Global] Drop event fired");
+            console.log("Drop target:", dropTarget);
+
+            if (
+                dropZoneRef.current &&
+                (dropZoneRef.current === dropTarget || dropZoneRef.current.contains(dropTarget))
+            ) {
+                console.log("[Global] Drop inside drop zone — skipping global handler");
+                return;
+            }
+
+            console.log("[Global] Drop outside drop zone — resetting states");
+            setIsDraggingFile(false);
+            setIsOverDropZone(false);
+            dragCounter = 0;
+        };
+
+        window.addEventListener("dragenter", handleDragEnter);
+        window.addEventListener("dragleave", handleDragLeave);
+        window.addEventListener("drop", handleDrop);
+
+        return () => {
+            window.removeEventListener("dragenter", handleDragEnter);
+            window.removeEventListener("dragleave", handleDragLeave);
+            window.removeEventListener("drop", handleDrop);
+        };
+    }, []);
+    const handleFileSelect = (e) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            handleValidImport(file);
+        }
+    };
+    const handleValidImport = async (file) => {
+        try {
+            console.log("/INITIATING IMPORT/")
+            if (!file) {
+                showToast("[Import] No file provided");
+                return;
+            }
+
+            console.log("[Import] Starting import for file:", file.name);
+
+            const { isValid, timetable, placedBlocks } = await checkFileForSchedMeta(file);
+
+            if (!isValid) {
+                showToast("[Imported File] Invalid!, cannot import.", "error");
+                return;
+            }
+
+            // Always fetch backend timetables to ensure latest names
+            await loadTimetablesFromBackend();
+            const updatedTimetables = await timetableAPI.getAllTimetables();
+            const existingNames = updatedTimetables.map(t => t.table_name);
+
+            // 🎲 Generate unique name like "<Current Name>_123456"
+            const getBaseName = (filename) => {
+                // Remove file extension if present
+                return filename.replace(/\.[^/.]+$/, "");
+            };
+
+            // Then inside handleValidImport:
+            const baseName = getBaseName(file.name);
+            let randomName;
+            let tries = 0;
+
+            do {
+                const digits = Math.floor(100000 + Math.random() * 900000);
+                randomName = `${baseName}_${digits}`;
+                tries++;
+            } while (existingNames.includes(randomName) && tries < 50);
+
+            if (tries >= 50) {
+                throw new Error("Failed to generate a unique name after 50 attempts.");
+            }
+
+            console.log("[Import] Generated unique name:", randomName);
+
+            // Ensure defaults
+            const safeTable = {
+                ...timetable,
+                name: randomName,
+                startHour: timetable.startHour ?? 6,
+                startMinute: timetable.startMinute ?? 0,
+                endHour: timetable.endHour ?? 18,
+                endMinute: timetable.endMinute ?? 0,
+                interval: timetable.interval ?? 30,
+                timezone: timetable.timezone ?? "Asia/Manila",
+                is24Hour: timetable.is24Hour ?? false,
+            };
+
+            console.log("[Import] Final timetable to save:", safeTable);
+            console.log("[Import] Placed blocks to save:", placedBlocks);
+
+            const result = await timetableAPI.createTimetable(safeTable, placedBlocks);
+            console.log("[Import] ✅ Import successful. Saved as:", result);
+
+            await loadTimetablesFromBackend();
+            showToast("Timetable imported successfully!", "success");
+        } catch (error) {
+            console.error("❌ Import failed:", error);
+            showToast("Failed to import timetable. See console for details.", "error");
+        }
+    };
     return (
         <div className="mysched_page">
             <Header />
-
+            {toast && (
+                <Toast
+                    message={toast.message}
+                    type={toast.type}
+                    onClose={() => setToast(null)}
+                />
+            )}
             {/* Loading indicator */}
             {isLoading && (
                 <div
@@ -731,7 +1059,7 @@ function MySched() {
                     <div className="greeting_container">
                         <span>Empty Schedule? Create One Now!</span>
                         <button onClick={Button}>
-                            <img src={img.plus || "/placeholder.svg"} alt="plus_sign"></img>Create New Table
+                            <img src={img.download} alt="plus_sign"></img>Create New Table
                         </button>
                     </div>
                 ) : (
@@ -748,40 +1076,203 @@ function MySched() {
                                     onChange={(e) => setSearchTerm(e.target.value)}
                                 ></input>
                                 <button onClick={Button} disabled={isEditing} title={isEditing ? "Finish editing first" : ""}>
-                                    <img src={img.plus || "/placeholder.svg"} alt="plus_sign"></img>Create New Table
+                                    <img src={img.plus} alt="plus_sign"></img>Create New Table
                                 </button>
                             </div>
                             <div className="action_display">
-                                <span className="table_current time">
-                                    Local Time: [
-                                    <p className="clock_value">{currentTime}</p>
-                                    ] [
-                                    UTC{timezoneInfo.offset >= 0 ? "+" : ""}
-                                    {timezoneInfo.offset} - {timezoneInfo.label}
-                                    ]
-                                </span>
-                                <span className="table_current time">
-                                    Current Activity: [<p>{getCurrentActivityName()}</p>]
-                                </span>
-                                <div className="actions_container">
-                                    <button
-                                        className="edit_table"
-                                        onClick={() => {
-                                            const newEditingState = !isEditing;
-                                            setIsEditing(newEditingState);
+                                {isDraggingFile ? (
+                                    // 👉 Drop zone UI ONLY
+                                    <div className="drop_overlay_container">
+                                        <div
+                                            id="drop-zone"
+                                            ref={dropZoneRef}
+                                            className={`drop_zone ${isOverDropZone ? "active" : ""}`}
+                                            onDrop={async (e) => {
+                                                e.preventDefault();
+                                                setIsDraggingFile(false);
+                                                setIsOverDropZone(false);
 
-                                            if (newEditingState && selectedTableIndex != null) {
-                                                console.log("expanding");
-                                                setExpandedIndex(selectedTableIndex);
-                                            } else if (!newEditingState) {
-                                                console.log("Not editing so no expanding");
-                                                setExpandedIndex(null);
-                                            }
-                                        }}
-                                    >
-                                        <img src={isEditing ? img.save : img.edit} alt="toggle_edit" />
-                                    </button>
-                                </div>
+                                                const file = e.dataTransfer.files[0];
+                                                if (!file) {
+                                                    showToast("[DropZone] No file dropped");
+                                                    setValidationResult(null);
+                                                    setFileToImport(null);
+                                                    setShowOverlay(true);
+                                                    return;
+                                                }
+
+                                                console.log("[DropZone] File dropped:", file.name, file.type);
+
+                                                const rawResult = await checkFileForSchedMeta(file);
+                                                const result = { ...rawResult, name: file.name };
+                                                console.log("[DropZone] Metadata check result:", result);
+
+                                                if (result.timetable) {
+                                                    console.log("[DropZone] Parsed Timetable:", result.timetable);
+                                                }
+
+                                                // 🔄 Ensure backend timetables are loaded
+                                                if (backendTimetables.length === 0) {
+                                                    console.log("[DropZone] Loading backend timetables...");
+                                                    await loadTimetablesFromBackend();
+                                                }
+
+                                                // 🔍 Perform inline duplicate comparison
+                                                console.log("[DropZone] Checking for duplicate...");
+
+                                                const convertedTimetables = backendTimetables.map((t, i) => {
+                                                    const converted = timetableAPI.convertFromBackend(t);
+                                                    console.log(`🧪 Backend timetable #${i + 1}:`, converted.table);
+                                                    console.log("Placed blocks:", converted.placedBlocks);
+                                                    return converted;
+                                                });
+
+                                                const normalizedImported = JSON.stringify(
+                                                    Object.entries(result.placedBlocks || {})
+                                                        .map(([key, block]) => [key, { name: block.name?.trim(), color: block.color?.toLowerCase() }])
+                                                        .sort(([aKey], [bKey]) => aKey.localeCompare(bKey))
+                                                );
+
+                                                let foundMatch = false;
+
+                                                convertedTimetables.forEach((tt, index) => {
+                                                    const normalizedExisting = JSON.stringify(
+                                                        Object.entries(tt.placedBlocks || {})
+                                                            .map(([key, block]) => [key, { name: block.name?.trim(), color: block.color?.toLowerCase() }])
+                                                            .sort(([aKey], [bKey]) => aKey.localeCompare(bKey))
+                                                    );
+
+                                                    const sameBlocks = normalizedExisting === normalizedImported;
+                                                    const sameSettings =
+                                                        result.timetable.startHour === tt.table.startHour &&
+                                                        result.timetable.startMinute === tt.table.startMinute &&
+                                                        result.timetable.endHour === tt.table.endHour &&
+                                                        result.timetable.endMinute === tt.table.endMinute &&
+                                                        result.timetable.interval === tt.table.interval &&
+                                                        result.timetable.timezone === tt.table.timezone &&
+                                                        result.timetable.is24Hour === tt.table.is24Hour;
+
+                                                    console.log(`🔍 Comparing to timetable #${index + 1} [${tt.table.name}]`);
+                                                    console.log(` - Blocks Match: ${sameBlocks ? "✅ YES" : "❌ NO"}`);
+                                                    console.log(` - Settings Match: ${sameSettings ? "✅ YES" : "❌ NO"}`);
+
+                                                    if (sameBlocks && sameSettings) {
+                                                        foundMatch = true;
+                                                        console.log(`🎯 Match found!`);
+                                                    } else {
+                                                        console.log("   → Imported blocks:", normalizedImported);
+                                                        console.log("   → Existing blocks:", normalizedExisting);
+                                                    }
+                                                });
+
+                                                setIsDuplicate(foundMatch);
+                                                console.log("[DropZone] Duplicate?", foundMatch);
+
+                                                // 🧾 Save result + file
+                                                setValidationResult(result);
+                                                setFileToImport(result.isValid ? file : null);
+                                                setShowOverlay(true);
+
+                                                // ⏳ Auto-hide invalid files after 3s
+                                                if (!result.isValid) {
+                                                    clearTimeout(overlayTimerRef.current);
+                                                    overlayTimerRef.current = setTimeout(() => {
+                                                        setShowOverlay(false);
+                                                        console.log("[DropZone] Overlay auto-dismissed");
+                                                    }, 3000);
+                                                }
+                                            }}
+                                            onDragOver={(e) => e.preventDefault()}
+                                            onDragEnter={() => setIsOverDropZone(true)}
+                                            onDragLeave={() => setIsOverDropZone(false)}
+                                        >
+                                            <div className="drop_overlay">
+                                                {isOverDropZone ? (
+                                                    <p>⬇ Drop your PNG or PDF now</p>
+                                                ) : (
+                                                    <p>⬇ Drag PNG or PDF into the drop zone</p>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                ) : showOverlay && validationResult ? (
+                                    // 👉 Validation overlay ONLY
+                                    <div className="drag_feedback_overlay">
+                                        {validationResult?.isValid ? (
+                                            isDuplicate ? (
+                                                <div className="overlay_card warning">
+                                                    <p>⚠️ File "<strong>{validationResult.name}</strong>" is a duplicate. Import anyway?</p>
+                                                    <div className="overlay_actions">
+                                                        <button onClick={() => {
+                                                            handleValidImport(fileToImport);
+                                                            setShowOverlay(false);
+                                                        }}>✅ Import</button>
+                                                        <button onClick={() => setShowOverlay(false)}>❌ Cancel</button>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <div className="overlay_card success">
+                                                    <p>📥 Import <strong>{validationResult.name}</strong>?</p>
+                                                    <div className="overlay_actions">
+                                                        <button onClick={() => {
+                                                            handleValidImport(fileToImport);
+                                                            setShowOverlay(false);
+                                                        }}>✅ Import</button>
+                                                        <button onClick={() => setShowOverlay(false)}>❌ Cancel</button>
+                                                    </div>
+                                                </div>
+                                            )
+                                        ) : (
+                                            <div className="overlay_card error">
+                                                <p>❌ Invalid file</p>
+                                            </div>
+                                        )}
+                                    </div>
+                                ) : (
+                                    // 👉 Default view
+                                    <>
+                                        <span className="table_current time">
+                                            Local Time: [<p className="clock_value">{currentTime}</p>] [
+                                            UTC{timezoneInfo.offset >= 0 ? "+" : ""}
+                                            {timezoneInfo.offset} - {timezoneInfo.label}]
+                                        </span>
+
+                                        <span className="table_current time">
+                                            Current Activity: [<p>{getCurrentActivityName()}</p>]
+                                        </span>
+
+                                        <div className="actions_container">
+                                            <input
+                                                type="file"
+                                                ref={fileInputRef}
+                                                accept=".png,.pdf"
+                                                style={{ display: "none" }}
+                                                onChange={handleFileSelect}
+                                            />
+
+                                            <button onClick={() => fileInputRef.current?.click()} className="edit_table">
+                                                <img src={img.import_file} alt="import" />
+                                            </button>
+                                            <button
+                                                className="edit_table"
+                                                onClick={() => {
+                                                    const newEditingState = !isEditing;
+                                                    setIsEditing(newEditingState);
+
+                                                    if (newEditingState && selectedTableIndex != null) {
+                                                        console.log("expanding");
+                                                        setExpandedIndex(selectedTableIndex);
+                                                    } else {
+                                                        console.log("Not editing so no expanding");
+                                                        setExpandedIndex(null);
+                                                    }
+                                                }}
+                                            >
+                                                <img src={isEditing ? img.save : img.edit} alt="toggle_edit" />
+                                            </button>
+                                        </div>
+                                    </>
+                                )}
                             </div>
                         </div>
                         <div className="created_tables_container">
@@ -1177,16 +1668,18 @@ function MySched() {
                                             <div className="modal_actions">
                                                 <button
                                                     className="confirm_btn"
+                                                    disabled={isDeleting}
                                                     onClick={async () => {
                                                         await deleteTimetableFromBackend(pendingDeleteIndex);
                                                         setShowDeleteModal(false);
                                                         setPendingDeleteIndex(null);
                                                     }}
                                                 >
-                                                    Yes, Delete
+                                                    {isDeleting ? "Deleting..." : "Yes, Delete"}
                                                 </button>
                                                 <button
                                                     className="cancel_btn"
+                                                    disabled={isDeleting}
                                                     onClick={() => {
                                                         setShowDeleteModal(false);
                                                         setPendingDeleteIndex(null);
@@ -1468,7 +1961,7 @@ function MySched() {
                 )}
             </div>
             <ExportFAB tables={tables} selectedTableIndex={selectedTableIndex} />
-        </div>
+        </div >
     );
 }
 

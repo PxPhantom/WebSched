@@ -1,0 +1,102 @@
+.toast {
+  position: fixed;
+  top: 1.5rem;
+  left: 50%;
+  transform: translateX(-50);
+  padding: 12px 20px;
+  border-radius: 12px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background: rgba(30, 41, 59, 0.6);
+  font-size: 1.1rem;
+  font-weight: 700;
+  z-index: 9999;
+  opacity: 0;
+  animation: slideIn 0.3s ease-out forwards;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 50vw;
+  width: fit-content;
+  white-space: normal;
+  color: inherit;
+}
+
+/* Message inside toast */
+.toast-message {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Close (X) button */
+.toast-close {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  font-weight: 900;
+  cursor: pointer;
+  padding: 0 6px;
+  line-height: 1;
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
+  color: inherit;
+}
+
+.toast-close:hover {
+  transform: scale(1.2);
+}
+
+/* Default (neutral) */
+.toast.default {
+  border-left: 6px solid #f1f5f9;
+  box-shadow: -4px 0 12px #f1f5f9, 0 6px 16px rgba(0, 0, 0, 0.25);
+  color: #f1f5f9;
+}
+
+/* Success (green) */
+.toast.success {
+  border-left: 6px solid #22c55e;
+  box-shadow: -4px 0 12px #22c55e, 0 6px 16px rgba(0, 0, 0, 0.25);
+  color: #22c55e;
+}
+
+/* Duplicate/Warning (yellow) */
+.toast.duplicate {
+  border-left: 6px solid #facc15;
+  box-shadow: -4px 0 12px #facc15, 0 6px 16px rgba(0, 0, 0, 0.25);
+  color: #facc15;
+}
+
+/* Error (red) */
+.toast.error {
+  border-left: 6px solid #ef4444;
+  box-shadow: -4px 0 12px #ef4444, 0 6px 16px rgba(0, 0, 0, 0.25);
+  color: #ef4444;
+}
+
+/* Entry animation */
+@keyframes slideIn {
+  from {
+    transform: translate(-50%, -20px); /* Match the same X transform */
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, 0); /* Match final .toast position exactly */
+    opacity: 1;
+  }
+}
+
+/* Appear and disappear transitions */
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.toast.hide {
+  opacity: 0;
+  transform: translate(-50%, -10px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}

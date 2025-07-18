@@ -32,7 +32,7 @@ class Timetable(models.Model):
     ]
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="timetables")  # ✅ Add this line
-    table_name = models.CharField(max_length=255, unique=True)
+    table_name = models.CharField(max_length=255)
     timezone = models.CharField(max_length=50, choices=TIMEZONE_CHOICES, default='Asia/Manila')
     start_time = models.TimeField()
     end_time = models.TimeField()
@@ -43,14 +43,22 @@ class Timetable(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'table_name'], name='unique_user_table_name')
+        ]
 
     def __str__(self):
         return self.table_name
 
     def clean(self):
         from django.core.exceptions import ValidationError
+
         if self.end_time <= self.start_time:
             raise ValidationError("End time must be after start time.")
+
+        # 💡 Check uniqueness excluding self (important when updating)
+        if Timetable.objects.exclude(pk=self.pk).filter(user=self.user, table_name=self.table_name).exists():
+            raise ValidationError("Timetable with this User and Table name already exists.")
 
     def save(self, *args, **kwargs):
         self.full_clean()

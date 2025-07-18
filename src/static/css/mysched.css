@@ -230,6 +230,9 @@ body {
 }
 
 .action_display {
+    position: relative;
+    width: 100%;
+    height: 100px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -390,6 +393,180 @@ body {
     width: 1.5rem;
     height: 1.5rem;
     filter: brightness(0) invert(1);
+}
+
+/* Drop zone container */
+.drop_overlay_container {
+    width: 100%;
+}
+
+.drop_zone {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    height: 10%;
+    border: 2px dashed #94a3b8;
+    width: 100%;
+    max-width: 100%;
+    /* slate-400 */
+    border-radius: 1rem;
+    padding: 2rem;
+    text-align: center;
+    background: rgba(100, 116, 139, 0.1);
+    /* glassy slate background */
+    backdrop-filter: blur(6px);
+    color: #e2e8f0;
+    /* slate-200 */
+    font-size: 1.25rem;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    animation: fadeInDrop 0.25s ease-out;
+}
+
+/* Highlight when file is over the drop zone */
+.drop_zone.active {
+    border-color: #22c55e;
+    /* green-500 */
+    background-color: rgba(34, 197, 94, 0.12);
+    /* soft green background */
+    color: #bbf7d0;
+    /* green-200 */
+}
+
+/* Text inside the drop zone */
+.drop_overlay {
+    pointer-events: none;
+    user-select: none;
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+    animation: fadeInText 0.2s ease-in;
+}
+
+/* Optional: fade animation when drag zone appears */
+@keyframes fadeInDrop {
+    0% {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes fadeInText {
+    0% {
+        opacity: 0;
+        transform: translateY(0.5rem);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+
+.drag_feedback_overlay {
+    position: absolute;
+    width: 95%;
+    height: 70%;
+    top: 1rem;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(30, 41, 59, 0.5); /* more transparent for glass effect */
+    color: #f1f5f9; /* slate-100 text */
+    padding: 1rem 2rem;
+    border-radius: 0.75rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+    z-index: 9999;
+    animation: fadeInSlideDown 0.3s ease-out;
+    font-size: 0.95rem;
+    line-height: 1.25rem;
+
+    /* 🧊 Glassmorphism additions */
+    backdrop-filter: blur(12px); /* stronger blur for glassy feel */
+    -webkit-backdrop-filter: blur(12px); /* Safari support */
+    border: 1px solid rgba(255, 255, 255, 0.15); /* light frosted border */
+}
+
+.overlay_actions button {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #f1f5f9;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.overlay_actions button:hover {
+    background: rgba(255, 255, 255, 0.16);
+    transform: scale(1.05);
+}
+
+/* Text and actions side-by-side */
+.overlay_card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+}
+
+/* Success/Error color indicator bar */
+.overlay_card.success {
+    border-left: 6px solid #22c55e; /* green-500 */
+    padding-left: 1rem;
+}
+
+.overlay_card.error {
+    border-left: 6px solid #ef4444; /* red-500 */
+    padding-left: 1rem;
+}
+
+.overlay_card.duplicate {
+    border-left-color: #facc15; /* yellow-ish for warning */
+}
+
+/* Action buttons */
+.overlay_actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.overlay_actions button {
+    background: transparent;
+    border: 1px solid #94a3b8; /* slate-400 */
+    border-radius: 6px;
+    color: #f8fafc; /* slate-50 */
+    padding: 0.25rem 0.75rem;
+    cursor: pointer;
+    font-weight: 500;
+    transition: background 0.2s ease;
+}
+
+.overlay_actions button:hover {
+    background: rgba(148, 163, 184, 0.2);
+}
+
+@keyframes fadeInSlideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-12px) translateX(-50%);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) translateX(-50%);
+    }
 }
 
 /* Table List Container */
