@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useRef } from "react"
 import api from "../../api"
 import { useNavigate } from "react-router-dom"
 import { ACCESS_TOKEN, REFRESH_TOKEN } from "../../constant"
@@ -11,6 +11,8 @@ export default function Login() {
     const [username, setIdentifier] = useState("")
     const [password, setPassword] = useState("")
     const [showPassword, setShowPassword] = useState(false)
+    const [error, setError] = useState("")
+    const errorTimeoutRef = useRef(null)
     const navigate = useNavigate()
 
     const handleSubmit = async (e) => {
@@ -27,14 +29,48 @@ export default function Login() {
 
             navigate("/homepage")
         } catch (error) {
-            alert("Login failed. Please check your credentials.")
-            console.error(error)
+            console.error("[Login Error]", error)
+
+            let message = "Login failed. Please try again."
+
+            if (error.response?.data?.detail) {
+                message = error.response.data.detail
+            } else if (error.response?.data) {
+                const data = error.response.data
+                message = Object.values(data).flat().join(" ")
+            }
+
+            if (message === "This field may not be blank.") {
+                message = "Please fill out the fields."
+            }
+            if (message === "No active account found with the given credentials") {
+                message = "Invalid email/username or password."
+            }
+            if (message === "Invalid credentials.") {
+                message = "Incorrect email/username or password."
+            }
+
+            setError(message)
+
+            if (errorTimeoutRef.current) {
+                clearTimeout(errorTimeoutRef.current)
+            }
+
+            errorTimeoutRef.current = setTimeout(() => {
+                setError("")
+                errorTimeoutRef.current = null
+            }, 3000)
         }
     }
 
     return (
         <div className="auth-bg">
             <div className="auth-container login">
+                {error && (
+                    <div className="auth-error-glass fade-in">
+                        <span>{error}</span>
+                    </div>
+                )}
                 <h1 className="auth-title">LOGIN</h1>
                 <p className="auth-subtitle">Welcome back to WebSched</p>
                 <form className="auth-form" onSubmit={handleSubmit}>
